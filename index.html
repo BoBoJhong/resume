@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="zh-Hant" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>個人簡歷 | Resume</title>
+  <meta name="description" content="個人履歷與經歷介紹，由 Google Sheets 即時驅動。" />
+  <meta property="og:title" content="個人簡歷 | Resume" />
+  <meta property="og:description" content="查看我的工作經歷、核心技能與聯絡方式。" />
+  <meta property="og:type" content="website" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="ambient-bg" aria-hidden="true"></div>
+
+  <!-- 頂部浮動工具列 -->
+  <header class="topbar no-print">
+    <div class="topbar-inner">
+      <a href="#top" class="brand" id="nav-brand">
+        <span class="brand-dot"></span>
+        <span id="nav-name">Resume</span>
+      </a>
+      <nav class="nav-links" aria-label="章節導覽">
+        <a href="#experience">經歷</a>
+        <a href="#skills">技能</a>
+        <a href="#credentials">學歷證照</a>
+        <a href="#projects" id="nav-projects" hidden>作品</a>
+      </nav>
+      <div class="topbar-actions">
+        <button type="button" class="icon-btn" id="print-btn" title="列印或另存為 A4 PDF">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+          <span class="btn-label">PDF</span>
+        </button>
+        <button type="button" class="icon-btn" id="theme-toggle" title="切換深色 / 淺色主題" aria-label="切換深色或淺色主題">
+          <svg class="icon-sun" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+          <svg class="icon-moon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container" id="top">
+    <!-- 範例提示橫幅（串接 Google Sheets API 後自動隱藏） -->
+    <div class="demo-banner no-print" id="demo-banner" hidden>
+      <span>目前顯示內建範例資料。請至 <code>app.js</code> 貼上你的 Google Apps Script API 網址，即可由試算表即時更新！</span>
+    </div>
+
+    <!-- 錯誤提示 -->
+    <div class="error-banner no-print" id="error-banner" hidden></div>
+
+    <!-- 骨架屏載入中 -->
+    <div class="skeleton-wrap" id="loading-skeleton">
+      <div class="card skeleton-hero"></div>
+      <div class="skeleton-grid">
+        <div class="card skeleton-box"></div>
+        <div class="card skeleton-box"></div>
+      </div>
+    </div>
+
+    <!-- 主內容區 -->
+    <div id="resume-content" hidden>
+      <!-- Hero 基本資料卡 -->
+      <section class="card hero-card">
+        <div class="hero-top">
+          <div class="avatar-wrap" id="avatar-wrap">
+            <img id="avatar-img" alt="個人頭像" hidden />
+            <div class="avatar-fallback" id="avatar-fallback">R</div>
+          </div>
+          <div class="hero-meta">
+            <div class="status-row">
+              <span class="status-pill" id="profile-status" hidden>
+                <span class="pulse-dot"></span>
+                <span id="profile-status-text"></span>
+              </span>
+              <span class="location-pill" id="profile-location" hidden></span>
+            </div>
+            <h1 class="hero-name">
+              <span id="profile-name"></span>
+              <span class="hero-en" id="profile-en"></span>
+            </h1>
+            <p class="hero-title" id="profile-title"></p>
+            <p class="hero-tagline" id="profile-tagline"></p>
+          </div>
+        </div>
+
+        <p class="hero-summary" id="profile-summary" hidden></p>
+
+        <!-- 聯絡按鈕列 -->
+        <div class="contact-list" id="contact-list"></div>
+      </section>
+
+      <!-- 工作經歷 -->
+      <section class="section" id="experience">
+        <div class="section-header">
+          <span class="section-kicker">EXPERIENCE</span>
+          <h2>工作經歷</h2>
+        </div>
+        <div class="timeline" id="experience-list"></div>
+      </section>
+
+      <!-- 技能專長 Bento Grid -->
+      <section class="section" id="skills">
+        <div class="section-header">
+          <span class="section-kicker">SKILLS</span>
+          <h2>技能專長</h2>
+        </div>
+        <div class="bento-grid" id="skills-grid"></div>
+      </section>
+
+      <!-- 學歷與證照 -->
+      <section class="section" id="credentials">
+        <div class="section-header">
+          <span class="section-kicker">EDUCATION &amp; CERTIFICATIONS</span>
+          <h2>學歷與證照</h2>
+        </div>
+        <div class="bento-grid" id="credentials-grid"></div>
+      </section>
+
+      <!-- 選填：專案作品（試算表有填資料才會出現） -->
+      <section class="section" id="projects" hidden>
+        <div class="section-header">
+          <span class="section-kicker">PROJECTS</span>
+          <h2>精選專案</h2>
+        </div>
+        <div class="bento-grid" id="projects-grid"></div>
+      </section>
+
+      <!-- 頁尾 -->
+      <footer class="footer">
+        <span id="footer-text"></span>
+        <span class="updated-at" id="updated-at"></span>
+      </footer>
+    </div>
+  </main>
+
+  <script src="./app.js"></script>
+</body>
+</html>
