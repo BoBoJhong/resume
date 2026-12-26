@@ -1053,21 +1053,32 @@
     function positionCameraForVrm(engine) {
       if (!engine || !engine.vrm) return;
       const { THREE, camera, vrm } = engine;
+      vrm.update(0);
       vrm.scene.updateMatrixWorld(true);
       const headNode = vrm.humanoid && vrm.humanoid.getNormalizedBoneNode('head');
-      const headPos = new THREE.Vector3(0, 1.42, 0);
+      const headPos = new THREE.Vector3(0, 1.44, 0);
       if (headNode) headNode.getWorldPosition(headPos);
       engine.headY = headPos.y;
 
       const w = appShell.clientWidth || window.innerWidth;
       const h = appShell.clientHeight || window.innerHeight;
       const aspect = w / Math.max(1, h);
-      // 讓角色的臉與上半身穩穩落在畫面上半部（不被底部玻璃對話區遮擋）
-      const dist = aspect < 0.52 ? 1.18 : aspect < 0.68 ? 1.06 : 0.98;
+      const fov = 34;
+      const twoTanHalfFov = 2 * Math.tan(THREE.MathUtils.degToRad(fov / 2));
+
+      // 保持畫面左右可見寬度約 0.72m（人物肩膀約佔畫面寬度一半，左右與頭頂留白舒服）
+      const targetVisibleW = 0.74;
+      const dist = Math.max(1.85, Math.min(2.8, targetVisibleW / (Math.max(0.42, aspect) * twoTanHalfFov)));
+      const visibleH = dist * twoTanHalfFov;
+
+      // 讓頭頂（約在 head 骨骼上方 0.21m）穩穩落在畫面上緣往下約 13% 處（避開頂部欄且臉部在對話框上方）
+      const hairTopY = headPos.y + 0.21;
+      const lookAtY = hairTopY - visibleH * 0.37;
+
       camera.aspect = aspect;
-      camera.fov = 28;
-      camera.position.set(0, headPos.y - 0.04, dist);
-      camera.lookAt(0, headPos.y - 0.19, 0);
+      camera.fov = fov;
+      camera.position.set(0, lookAtY + 0.05, dist);
+      camera.lookAt(0, lookAtY, 0);
       camera.updateProjectionMatrix();
     }
 
