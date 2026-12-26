@@ -13,7 +13,7 @@
       "imports": {
         "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js",
         "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/",
-        "@pixiv/three-vrm": "https://cdn.jsdelivr.net/npm/@pixiv/three-vrm@3.2.1/lib/three-vrm.module.min.js"
+        "@pixiv/three-vrm": "https://cdn.jsdelivr.net/npm/@pixiv/three-vrm@3/lib/three-vrm.module.js"
       }
     }
   </script>
@@ -452,8 +452,6 @@
 
   <script type="module">
     import * as THREE from 'three';
-    import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-    import { VRMLoaderPlugin } from '@pixiv/three-vrm';
 
     // ==================== 1. 設定區（建好 LIFF 後填入即可免手動設定） ====================
     const DEFAULT_BOT_API_URL = 'https://script.google.com/macros/s/AKfycbyfqgzqK59PCgDyH-cUBFoNmNmzujyR_KuxO1NlM-ifKOkCtfppwAse50qKnPQD6faL0Q/exec';
@@ -651,14 +649,21 @@
     sparkMesh.scale.set(0.65, 1.35, 0.65);
     sparkGroup.add(sparkMesh);
 
-    // B. 自訂 VRM 模型容器（支援 @pixiv/three-vrm）
+    // B. 自訂 VRM 模型容器（按需動態載入 GLTFLoader + @pixiv/three-vrm，不拖慢啟動速度）
     let activeVrm = null;
-    const gltfLoader = new GLTFLoader();
-    gltfLoader.register((parser) => new VRMLoaderPlugin(parser));
+    let gltfLoader = null;
 
     async function loadVrmFromUrl(url) {
       try {
         setStageStatus('正在載入 3D VRM 模型...');
+        if (!gltfLoader) {
+          const [{ GLTFLoader }, { VRMLoaderPlugin }] = await Promise.all([
+            import('three/addons/loaders/GLTFLoader.js'),
+            import('@pixiv/three-vrm'),
+          ]);
+          gltfLoader = new GLTFLoader();
+          gltfLoader.register((parser) => new VRMLoaderPlugin(parser));
+        }
         const gltf = await gltfLoader.loadAsync(url);
         const vrm = gltf.userData.vrm;
         if (!vrm) throw new Error('檔案中找不到有效 VRM 資料');
@@ -698,16 +703,19 @@
       document.getElementById('cfg-vrm-url').value = '';
     }
 
-    // 響應式畫布尺寸
+    // 響應式畫布尺寸（搭配 ResizeObserver 確保 LINE LIFF 滑出動畫後尺寸精準）
     function resizeStage() {
       const wrap = canvas.parentElement;
-      const w = wrap.clientWidth || 360;
+      const w = wrap.clientWidth || window.innerWidth || 360;
       const h = wrap.clientHeight || 300;
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
       renderer.setSize(w, h, false);
     }
     window.addEventListener('resize', resizeStage);
+    if (typeof ResizeObserver !== 'undefined' && canvas.parentElement) {
+      new ResizeObserver(resizeStage).observe(canvas.parentElement);
+    }
     resizeStage();
 
     // 指標／觸控眼神跟隨
