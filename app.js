@@ -1,8 +1,6 @@
 /**
- * 個人簡歷前端主程式（首頁 Landing ＋ 關於我 Resume 雙視圖，由 Google Sheets 即時驅動）
- *
- * 請把下方 RESUME_API_URL 換成你在 Google Apps Script 部署後的 /exec 網址！
- * 留空時會自動顯示內建範例資料方便預覽版面。
+ * 個人簡歷前端主程式（互動粒子星空 ＋ 3D 卡片 ＋ 打字機 ＋ 技能跑馬燈 ＋ Cmd+K 指令面板）
+ * 資料完全由 Google Sheets + Google Apps Script 即時驅動
  */
 const RESUME_API_URL = 'https://script.google.com/macros/s/AKfycbz411oqz1YWHjsz6zAvdxrIL2yXN-QQBgIZ1CWD9JSxqP6hJz8nXm3zW3-S6Mo59gb2/exec';
 
@@ -35,11 +33,7 @@ const DEMO_DATA = {
       role: '資深全端工程師',
       period: '2023.04 - 至今',
       location: '台北',
-      highlights: [
-        '主導核心平台重構，將頁面平均載入時間降低 45%',
-        '設計自動化資料串接流程，每月為營運團隊節省 60+ 小時人工作業',
-        '帶領 3 位工程師建立元件規範與自動化測試流程',
-      ],
+      highlights: ['主導核心平台重構，降低頁面載入時間 45%', '設計自動化資料串接流程，每月省下 60+ 小時'],
       tags: ['TypeScript', 'React', 'Node.js', 'Google Cloud'],
     },
   ],
@@ -55,11 +49,374 @@ const DEMO_DATA = {
 
 let currentView = 'home';
 let isDataReady = false;
+let latestResumeData = DEMO_DATA;
+let typewriterTimer = null;
+let cmdSelectedIndex = 0;
+let filteredCmds = [];
 
-// ==================== 互動與視圖路由（首頁 <-> 關於我） ====================
+// ==================== 1. 互動粒子神經網格背景（Canvas 60fps） ====================
+
+function initParticleCanvas() {
+  const canvas = document.getElementById('particle-canvas');
+  if (!canvas || !canvas.getContext) return;
+  if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+  const ctx = canvas.getContext('2d');
+  let width = 0;
+  let height = 0;
+  let particles = [];
+  const mouse = { x: -9999, y: -9999 };
+
+  function resize() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    width = window.innerWidth;
+    height = window.innerHeight;
+    canvas.width = Math.floor(width * dpr);
+    canvas.height = Math.floor(height * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    const count = width < 680 ? 28 : Math.min(68, Math.floor((width * height) / 22000));
+    particles = Array.from({ length: count }, () => ({
+      x: Math.random() * width,
+      y: Math.random() * height,
+      vx: (Math.random() - 0.5) * 0.42,
+      vy: (Math.random() - 0.5) * 0.42,
+      r: Math.random() * 1.8 + 0.9,
+    }));
+  }
+
+  window.addEventListener('resize', resize);
+  document.addEventListener('mousemove', (e) => {
+    mouse.x = e.clientX;
+    mouse.y = e.clientY;
+  });
+  document.addEventListener('mouseleave', () => {
+    mouse.x = -9999;
+    mouse.y = -9999;
+  });
+
+  resize();
+
+  function frame() {
+    ctx.clearRect(0, 0, width, height);
+    const isLight = document.documentElement.getAttribute('data-theme') === 'light';
+    const dotColor = isLight ? 'rgba(2, 132, 199, 0.35)' : 'rgba(56, 189, 248, 0.55)';
+    const lineRgb = isLight ? '15, 23, 42' : '56, 189, 248';
+    const mouseRgb = isLight ? '5, 150, 105' : '16, 185, 129';
+    const maxDist = width < 680 ? 110 : 145;
+    const mouseDist = 180;
+
+    for (let i = 0; i < particles.length; i++) {
+      const p = particles[i];
+      p.x += p.vx;
+      p.y += p.vy;
+      if (p.x < 0 || p.x > width) p.vx *= -1;
+      if (p.y < 0 || p.y > height) p.vy *= -1;
+
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      ctx.fillStyle = dotColor;
+      ctx.fill();
+
+      for (let j = i + 1; j < particles.length; j++) {
+        const q = particles[j];
+        const dx = p.x - q.x;
+        const dy = p.y - q.y;
+        const dist = Math.hypot(dx, dy);
+        if (dist < maxDist) {
+          const alpha = (1 - dist / maxDist) * (isLight ? 0.14 : 0.22);
+          ctx.beginPath();
+          ctx.moveTo(p.x, p.y);
+          ctx.lineTo(q.x, q.y);
+          ctx.strokeStyle = `rgba(${lineRgb}, ${alpha.toFixed(3)})`;
+          ctx.lineWidth = 0.8;
+          ctx.stroke();
+        }
+      }
+
+      const mdx = p.x - mouse.x;
+      const mdy = p.y - mouse.y;
+      const mDist = Math.hypot(mdx, mdy);
+      if (mDist < mouseDist) {
+        const alpha = (1 - mDist / mouseDist) * (isLight ? 0.3 : 0.45);
+        ctx.beginPath();
+        ctx.moveTo(p.x, p.y);
+        ctx.lineTo(mouse.x, mouse.y);
+        ctx.strokeStyle = `rgba(${mouseRgb}, ${alpha.toFixed(3)})`;
+        ctx.lineWidth = 1;
+        ctx.stroke();
+      }
+    }
+
+    requestAnimationFrame(frame);
+  }
+
+  requestAnimationFrame(frame);
+}
+
+// ==================== 2. 3D 卡片微傾斜 + 磁力按鈕 + 聚光燈 ====================
+
+function initInteractiveEffects() {
+  if (!window.matchMedia || !window.matchMedia('(pointer: fine)').matches) return;
+
+  const cursorGlow = document.getElementById('cursor-glow');
+  let glowVisible = false;
+  let activeTiltEl = null;
+
+  document.addEventListener('mousemove', (e) => {
+    if (!glowVisible) {
+      cursorGlow.style.opacity = '1';
+      glowVisible = true;
+    }
+    cursorGlow.style.left = `${e.clientX}px`;
+    cursorGlow.style.top = `${e.clientY}px`;
+
+    // 聚光燈卡片座標
+    const spotCard = e.target.closest && e.target.closest('.spotlight-card');
+    if (spotCard) {
+      const r = spotCard.getBoundingClientRect();
+      spotCard.style.setProperty('--mx', `${e.clientX - r.left}px`);
+      spotCard.style.setProperty('--my', `${e.clientY - r.top}px`);
+    }
+
+    // 3D 微傾斜效果
+    const tiltEl = e.target.closest && e.target.closest('.tilt-card');
+    if (activeTiltEl && activeTiltEl !== tiltEl) {
+      activeTiltEl.style.transform = '';
+      activeTiltEl = null;
+    }
+    if (tiltEl) {
+      activeTiltEl = tiltEl;
+      const r = tiltEl.getBoundingClientRect();
+      const px = (e.clientX - r.left) / r.width - 0.5;
+      const py = (e.clientY - r.top) / r.height - 0.5;
+      const strength = tiltEl.classList.contains('home-avatar-ring') ? 14 : 4.5;
+      tiltEl.style.transform = `perspective(900px) rotateX(${(-py * strength).toFixed(2)}deg) rotateY(${(px * strength).toFixed(2)}deg)`;
+    }
+  });
+
+  // 磁力吸附按鈕
+  document.querySelectorAll('.magnetic-btn').forEach((btn) => {
+    btn.addEventListener('mousemove', (e) => {
+      const r = btn.getBoundingClientRect();
+      const x = (e.clientX - (r.left + r.width / 2)) * 0.18;
+      const y = (e.clientY - (r.top + r.height / 2)) * 0.22;
+      btn.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
+    });
+    btn.addEventListener('mouseleave', () => {
+      btn.style.transform = '';
+    });
+  });
+}
+
+// ==================== 3. 打字機輪播 + 數字跳動動畫 ====================
+
+function startRoleTypewriter(phrases) {
+  const el = document.getElementById('home-role-text');
+  if (!el) return;
+  if (typewriterTimer) {
+    clearTimeout(typewriterTimer);
+    typewriterTimer = null;
+  }
+
+  const list = phrases.filter(Boolean);
+  if (list.length === 0) {
+    el.textContent = '';
+    return;
+  }
+  if (list.length === 1) {
+    el.textContent = list[0];
+    return;
+  }
+
+  let phraseIdx = 0;
+  let charIdx = 0;
+  let deleting = false;
+
+  function tick() {
+    const current = list[phraseIdx];
+    if (!deleting) {
+      charIdx++;
+      el.textContent = current.slice(0, charIdx);
+      if (charIdx >= current.length) {
+        deleting = true;
+        typewriterTimer = setTimeout(tick, 2200);
+        return;
+      }
+      typewriterTimer = setTimeout(tick, 75);
+    } else {
+      charIdx--;
+      el.textContent = current.slice(0, charIdx);
+      if (charIdx <= 0) {
+        deleting = false;
+        phraseIdx = (phraseIdx + 1) % list.length;
+        typewriterTimer = setTimeout(tick, 320);
+        return;
+      }
+      typewriterTimer = setTimeout(tick, 38);
+    }
+  }
+
+  tick();
+}
+
+function animateCountUp(el, targetNum, suffix) {
+  const duration = 700;
+  const start = performance.now();
+  function step(now) {
+    const progress = Math.min(1, (now - start) / duration);
+    const eased = 1 - Math.pow(1 - progress, 3);
+    const val = Math.max(1, Math.round(targetNum * eased));
+    el.textContent = `${val}${suffix}`;
+    if (progress < 1) requestAnimationFrame(step);
+  }
+  requestAnimationFrame(step);
+}
+
+// ==================== 4. Cmd+K 快捷指令面板 ====================
+
+function getCommandItems() {
+  const items = [
+    { label: '🏠 回到首頁', hint: 'Home', run: () => navigateTo('home') },
+    { label: '👤 查看「關於我」完整簡歷', hint: 'About', run: () => navigateTo('about') },
+    { label: '💼 跳到「工作經歷」', hint: 'Experience', run: () => navigateTo('about', 'experience') },
+    { label: '⚡ 跳到「技能專長」', hint: 'Skills', run: () => navigateTo('about', 'skills') },
+    { label: '🎓 跳到「學歷與證照」', hint: 'Education', run: () => navigateTo('about', 'credentials') },
+    { label: '📞 開啟「聯絡方式」', hint: 'Connect', run: () => { document.getElementById('contact-modal').hidden = false; } },
+    { label: '🌗 切換深色 / 淺色主題', hint: 'Theme', run: toggleTheme },
+    { label: '📄 列印 / 匯出 A4 PDF 履歷', hint: 'PDF', run: () => window.print() },
+  ];
+
+  const emailContact = (latestResumeData.contacts || []).find(
+    (c) => (c.url && c.url.startsWith('mailto:')) || (c.icon && c.icon.includes('mail'))
+  );
+  if (emailContact) {
+    const emailAddr = (emailContact.url || '').replace(/^mailto:/i, '') || emailContact.text;
+    items.push({
+      label: `📋 複製 Email（${emailAddr}）`,
+      hint: 'Copy',
+      run: () => copyTextWithToast(emailAddr, '✅ 已複製 Email！'),
+    });
+  }
+
+  return items;
+}
+
+function initCommandPalette() {
+  const modal = document.getElementById('cmd-modal');
+  const input = document.getElementById('cmd-input');
+  const listEl = document.getElementById('cmd-list');
+
+  function renderList(query) {
+    const q = (query || '').trim().toLowerCase();
+    filteredCmds = getCommandItems().filter(
+      (item) => !q || item.label.toLowerCase().includes(q) || item.hint.toLowerCase().includes(q)
+    );
+    cmdSelectedIndex = 0;
+    listEl.textContent = '';
+
+    filteredCmds.forEach((item, idx) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `cmd-item${idx === 0 ? ' is-selected' : ''}`;
+
+      const left = document.createElement('span');
+      left.textContent = item.label;
+      const right = document.createElement('span');
+      right.className = 'cmd-item-hint';
+      right.textContent = item.hint;
+
+      btn.append(left, right);
+      btn.addEventListener('click', () => {
+        closeCmd();
+        item.run();
+      });
+      listEl.appendChild(btn);
+    });
+  }
+
+  function openCmd() {
+    modal.hidden = false;
+    input.value = '';
+    renderList('');
+    setTimeout(() => input.focus(), 20);
+  }
+
+  function closeCmd() {
+    modal.hidden = true;
+  }
+
+  document.getElementById('cmd-btn').addEventListener('click', openCmd);
+  document.getElementById('close-cmd-btn').addEventListener('click', closeCmd);
+  modal.addEventListener('click', (e) => {
+    if (e.target === modal) closeCmd();
+  });
+
+  input.addEventListener('input', () => renderList(input.value));
+  input.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      if (filteredCmds.length === 0) return;
+      cmdSelectedIndex = (cmdSelectedIndex + 1) % filteredCmds.length;
+      updateCmdSelection();
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      if (filteredCmds.length === 0) return;
+      cmdSelectedIndex = (cmdSelectedIndex - 1 + filteredCmds.length) % filteredCmds.length;
+      updateCmdSelection();
+    } else if (e.key === 'Enter' && filteredCmds[cmdSelectedIndex]) {
+      e.preventDefault();
+      const chosen = filteredCmds[cmdSelectedIndex];
+      closeCmd();
+      chosen.run();
+    }
+  });
+
+  function updateCmdSelection() {
+    listEl.querySelectorAll('.cmd-item').forEach((el, idx) => {
+      el.classList.toggle('is-selected', idx === cmdSelectedIndex);
+    });
+  }
+
+  document.addEventListener('keydown', (e) => {
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+      e.preventDefault();
+      if (modal.hidden) openCmd();
+      else closeCmd();
+    } else if (e.key === 'Escape' && !modal.hidden) {
+      closeCmd();
+    }
+  });
+}
+
+function copyTextWithToast(text, message) {
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(() => showToast(message)).catch(() => showToast(text));
+  } else {
+    showToast(text);
+  }
+}
+
+function showToast(msg) {
+  const toast = document.getElementById('toast');
+  toast.textContent = msg;
+  toast.hidden = false;
+  clearTimeout(showToast._timer);
+  showToast._timer = setTimeout(() => {
+    toast.hidden = true;
+  }, 2200);
+}
+
+// ==================== 5. 主題、路由與初始化 ====================
+
+function toggleTheme() {
+  const current = document.documentElement.getAttribute('data-theme') || 'dark';
+  const next = current === 'dark' ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-theme', next);
+  localStorage.setItem('resume_theme', next);
+}
 
 function initUI() {
-  // 主題切換
   const saved = localStorage.getItem('resume_theme');
   if (saved === 'light' || saved === 'dark') {
     document.documentElement.setAttribute('data-theme', saved);
@@ -67,19 +424,9 @@ function initUI() {
     document.documentElement.setAttribute('data-theme', 'light');
   }
 
-  document.getElementById('theme-toggle').addEventListener('click', () => {
-    const current = document.documentElement.getAttribute('data-theme') || 'dark';
-    const next = current === 'dark' ? 'light' : 'dark';
-    document.documentElement.setAttribute('data-theme', next);
-    localStorage.setItem('resume_theme', next);
-  });
+  document.getElementById('theme-toggle').addEventListener('click', toggleTheme);
+  document.getElementById('print-btn').addEventListener('click', () => window.print());
 
-  // 列印 / 匯出 PDF
-  document.getElementById('print-btn').addEventListener('click', () => {
-    window.print();
-  });
-
-  // 視圖切換按鈕
   document.getElementById('tab-home').addEventListener('click', () => navigateTo('home'));
   document.getElementById('tab-about').addEventListener('click', () => navigateTo('about'));
   document.getElementById('enter-about-btn').addEventListener('click', () => navigateTo('about'));
@@ -89,25 +436,21 @@ function initUI() {
     navigateTo('home');
   });
 
-  // 聯絡方式彈窗
-  const modal = document.getElementById('contact-modal');
-  const openModal = () => { modal.hidden = false; };
-  const closeModal = () => { modal.hidden = true; };
-
-  document.getElementById('open-contact-btn').addEventListener('click', openModal);
-  document.getElementById('close-modal-btn').addEventListener('click', closeModal);
-  modal.addEventListener('click', (e) => {
-    if (e.target === modal) closeModal();
+  const contactModal = document.getElementById('contact-modal');
+  document.getElementById('open-contact-btn').addEventListener('click', () => { contactModal.hidden = false; });
+  document.getElementById('close-modal-btn').addEventListener('click', () => { contactModal.hidden = true; });
+  contactModal.addEventListener('click', (e) => {
+    if (e.target === contactModal) contactModal.hidden = true;
   });
   document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && !modal.hidden) closeModal();
+    if (e.key === 'Escape' && !contactModal.hidden) contactModal.hidden = true;
   });
 
-  // 瀏覽器上一頁 / 下一頁 Hash 路由
   window.addEventListener('hashchange', syncViewFromHash);
 
-  // 桌機版滑鼠聚光燈效果
-  initSpotlightEffects();
+  initParticleCanvas();
+  initInteractiveEffects();
+  initCommandPalette();
 }
 
 function navigateTo(view, sectionId) {
@@ -157,29 +500,6 @@ function applyView(view, sectionId) {
   }
 }
 
-function initSpotlightEffects() {
-  if (!window.matchMedia || !window.matchMedia('(pointer: fine)').matches) return;
-
-  const cursorGlow = document.getElementById('cursor-glow');
-  let glowVisible = false;
-
-  document.addEventListener('mousemove', (e) => {
-    if (!glowVisible) {
-      cursorGlow.style.opacity = '1';
-      glowVisible = true;
-    }
-    cursorGlow.style.left = `${e.clientX}px`;
-    cursorGlow.style.top = `${e.clientY}px`;
-
-    const card = e.target.closest && e.target.closest('.spotlight-card');
-    if (card) {
-      const rect = card.getBoundingClientRect();
-      card.style.setProperty('--mx', `${e.clientX - rect.left}px`);
-      card.style.setProperty('--my', `${e.clientY - rect.top}px`);
-    }
-  });
-}
-
 function triggerReveals() {
   const els = document.querySelectorAll('#about-view .reveal');
   if (!('IntersectionObserver' in window)) {
@@ -200,13 +520,11 @@ function triggerReveals() {
   );
 
   els.forEach((el) => {
-    if (!el.classList.contains('is-visible')) {
-      observer.observe(el);
-    }
+    if (!el.classList.contains('is-visible')) observer.observe(el);
   });
 }
 
-// ==================== 資料讀取（0ms 秒開快取＋背景即時更新） ====================
+// ==================== 6. 資料讀取 ====================
 
 async function loadResume() {
   const apiUrl = (RESUME_API_URL || '').trim();
@@ -263,9 +581,10 @@ async function loadResume() {
   }
 }
 
-// ==================== 畫面渲染（首頁 + 關於我） ====================
+// ==================== 7. 畫面渲染 ====================
 
 function renderResume(data) {
+  latestResumeData = data;
   const p = data.profile || {};
   const displayName = p.name || p.englishName || '個人簡歷';
   const contacts = data.contacts || [];
@@ -277,17 +596,20 @@ function renderResume(data) {
   document.title = p.title ? `${displayName} — ${p.title}` : `${displayName} | 個人簡歷`;
   document.getElementById('nav-name').textContent = displayName;
 
-  // 1. 渲染首頁 Landing Hero
+  // 1. 首頁
   document.getElementById('home-en-label').textContent = p.englishName ? `HELLO, I'M ${p.englishName}` : 'WELCOME TO MY SPACE';
   document.getElementById('home-name').textContent = displayName;
-  document.getElementById('home-role').textContent = p.title || '';
   document.getElementById('home-tagline').textContent = p.tagline || p.summary || '';
 
-  bindAvatar(
-    document.getElementById('home-avatar-img'),
-    document.getElementById('home-avatar-fallback'),
-    p
-  );
+  // 打字機輪播職稱（依「/」或「・」拆成多段輪播，只有一段則平穩顯示）
+  const roleParts = String(p.title || '')
+    .split(/[/｜|]/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+  const typingPhrases = roleParts.length > 1 ? [p.title, ...roleParts] : [p.title || ''];
+  startRoleTypewriter(typingPhrases);
+
+  bindAvatar(document.getElementById('home-avatar-img'), document.getElementById('home-avatar-fallback'), p);
 
   const homeStatus = document.getElementById('home-status');
   if (p.status) {
@@ -305,22 +627,18 @@ function renderResume(data) {
     homeLoc.hidden = true;
   }
 
-  // 首頁自動亮點數據列
   renderHomeStats(experiences, skills, credentials, projects);
+  renderSkillMarquee(skills);
   renderContactsInto(document.getElementById('home-socials'), contacts);
   renderModalContacts(contacts);
 
-  // 2. 渲染「關於我」完整簡歷頁
+  // 2. 關於我
   document.getElementById('profile-name').textContent = p.name || '';
   document.getElementById('profile-en').textContent = p.englishName || '';
   document.getElementById('profile-title').textContent = p.title || '';
   document.getElementById('profile-tagline').textContent = p.tagline || '';
 
-  bindAvatar(
-    document.getElementById('avatar-img'),
-    document.getElementById('avatar-fallback'),
-    p
-  );
+  bindAvatar(document.getElementById('avatar-img'), document.getElementById('avatar-fallback'), p);
 
   const statusEl = document.getElementById('profile-status');
   if (p.status) {
@@ -391,10 +709,10 @@ function renderHomeStats(experiences, skills, credentials, projects) {
 
   const totalSkillCount = skills.reduce((sum, g) => sum + (Array.isArray(g.items) ? g.items.length : 0), 0);
   const stats = [];
-  if (experiences.length > 0) stats.push({ num: `${experiences.length}`, label: '段工作經歷' });
-  if (totalSkillCount > 0) stats.push({ num: `${totalSkillCount}+`, label: '項專業技能' });
-  if (credentials.length > 0) stats.push({ num: `${credentials.length}`, label: '項學歷與證照' });
-  if (projects.length > 0) stats.push({ num: `${projects.length}`, label: '項精選專案' });
+  if (experiences.length > 0) stats.push({ num: experiences.length, suffix: '', label: '段工作經歷' });
+  if (totalSkillCount > 0) stats.push({ num: totalSkillCount, suffix: '+', label: '項專業技能' });
+  if (credentials.length > 0) stats.push({ num: credentials.length, suffix: '', label: '項學歷與證照' });
+  if (projects.length > 0) stats.push({ num: projects.length, suffix: '', label: '項精選專案' });
 
   stats.forEach((s) => {
     const chip = document.createElement('div');
@@ -402,7 +720,7 @@ function renderHomeStats(experiences, skills, credentials, projects) {
 
     const num = document.createElement('span');
     num.className = 'stat-num';
-    num.textContent = s.num;
+    animateCountUp(num, s.num, s.suffix);
 
     const label = document.createElement('span');
     label.className = 'stat-label';
@@ -411,6 +729,34 @@ function renderHomeStats(experiences, skills, credentials, projects) {
     chip.append(num, label);
     container.appendChild(chip);
   });
+}
+
+function renderSkillMarquee(skills) {
+  const wrap = document.getElementById('home-marquee-wrap');
+  const track = document.getElementById('home-marquee-track');
+  track.textContent = '';
+
+  const flat = [];
+  skills.forEach((g) => {
+    (g.items || []).forEach((item) => {
+      if (item && !flat.includes(item)) flat.push(item);
+    });
+  });
+
+  if (flat.length < 3) {
+    wrap.hidden = true;
+    return;
+  }
+
+  // 複製兩份串接達成無縫無限滾動
+  const doubled = flat.concat(flat);
+  doubled.forEach((name) => {
+    const pill = document.createElement('span');
+    pill.className = 'marquee-pill';
+    pill.textContent = name;
+    track.appendChild(pill);
+  });
+  wrap.hidden = false;
 }
 
 function renderContactsInto(container, contacts) {
@@ -501,7 +847,7 @@ function renderExperiences(experiences) {
 
   experiences.forEach((exp) => {
     const card = document.createElement('article');
-    card.className = 'card spotlight-card exp-card';
+    card.className = 'card spotlight-card tilt-card exp-card';
 
     const head = document.createElement('div');
     head.className = 'exp-head';
@@ -559,7 +905,7 @@ function renderSkills(skills) {
 
   skills.forEach((group) => {
     const card = document.createElement('article');
-    card.className = 'card spotlight-card skill-card';
+    card.className = 'card spotlight-card tilt-card skill-card';
 
     const titleRow = document.createElement('div');
     titleRow.className = 'card-title-row';
@@ -594,7 +940,7 @@ function renderCredentials(credentials) {
 
   credentials.forEach((item) => {
     const card = document.createElement('article');
-    card.className = 'card spotlight-card cred-card';
+    card.className = 'card spotlight-card tilt-card cred-card';
 
     const top = document.createElement('div');
     top.className = 'card-title-row';
@@ -648,7 +994,7 @@ function renderProjects(projects) {
 
   projects.forEach((proj) => {
     const card = document.createElement('article');
-    card.className = 'card spotlight-card project-card';
+    card.className = 'card spotlight-card tilt-card project-card';
 
     const titleRow = document.createElement('div');
     titleRow.className = 'card-title-row';

@@ -14,8 +14,9 @@
   <link rel="stylesheet" href="./styles.css" />
 </head>
 <body>
-  <!-- 動態極光與科技網格背景 -->
+  <!-- 60fps 互動粒子神經網格 + 極光背景 -->
   <div class="bg-stage no-print" aria-hidden="true">
+    <canvas id="particle-canvas"></canvas>
     <div class="bg-grid"></div>
     <div class="orb orb-1"></div>
     <div class="orb orb-2"></div>
@@ -36,6 +37,9 @@
       </nav>
 
       <div class="topbar-actions">
+        <button type="button" class="icon-btn cmd-trigger" id="cmd-btn" title="開啟快捷指令面板 (Cmd+K)">
+          <span class="kbd-chip">⌘K</span>
+        </button>
         <button type="button" class="icon-btn" id="print-btn" title="列印或另存為 A4 PDF 履歷">
           <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
           <span class="btn-label">PDF</span>
@@ -59,14 +63,15 @@
   <!-- 載入中畫面 -->
   <div class="loading-stage no-print" id="loading-skeleton">
     <div class="loader-ring"></div>
-    <p class="loader-text">LOADING PROFILE...</p>
+    <p class="loader-text">INITIALIZING PORTFOLIO...</p>
   </div>
 
-  <!-- ==================== 視圖 1：電影感酷炫首頁 ==================== -->
+  <!-- ==================== 視圖 1：電影感互動首頁 ==================== -->
   <section class="home-view no-print" id="home-view" hidden>
     <div class="home-inner">
-      <!-- 頭像光環 -->
-      <div class="home-avatar-ring">
+      <!-- 旋轉霓虹流光頭像框（支援 3D 傾斜） -->
+      <div class="home-avatar-ring tilt-card">
+        <div class="home-avatar-spin" aria-hidden="true"></div>
         <div class="home-avatar-inner">
           <img id="home-avatar-img" alt="個人頭像" hidden />
           <div class="home-avatar-fallback" id="home-avatar-fallback">B</div>
@@ -82,35 +87,44 @@
         <span class="location-pill" id="home-location" hidden></span>
       </div>
 
-      <!-- 主標題 -->
+      <!-- 科技感主標題 + 打字機職稱 -->
       <p class="home-greeting" id="home-en-label"></p>
       <h1 class="home-title" id="home-name"></h1>
-      <p class="home-role" id="home-role"></p>
+      <p class="home-role">
+        <span id="home-role-text"></span><span class="typing-caret" aria-hidden="true">|</span>
+      </p>
       <p class="home-tagline" id="home-tagline"></p>
 
-      <!-- 主要行動按鈕（關於我 + 聯絡我） -->
+      <!-- 磁力發光主按鈕（關於我 + 聯絡方式） -->
       <div class="home-cta-row">
-        <button type="button" class="btn-primary-glow" id="enter-about-btn">
+        <button type="button" class="btn-primary-glow magnetic-btn" id="enter-about-btn">
+          <span class="btn-shimmer" aria-hidden="true"></span>
           <span>關於我</span>
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
         </button>
-        <button type="button" class="btn-glass" id="open-contact-btn">
+        <button type="button" class="btn-glass magnetic-btn" id="open-contact-btn">
           <span>聯絡方式</span>
         </button>
       </div>
 
-      <!-- 自動統計亮點數據 -->
+      <!-- 跳動數字亮點數據 -->
       <div class="home-stats" id="home-stats"></div>
 
-      <!-- 首頁快速聯絡圖示列 -->
+      <!-- 無限滾動技能跑馬燈 -->
+      <div class="marquee-wrap" id="home-marquee-wrap" hidden>
+        <div class="marquee-track" id="home-marquee-track"></div>
+      </div>
+
+      <!-- 首頁快速聯絡列 -->
       <div class="home-socials" id="home-socials"></div>
+
+      <p class="cmd-hint">提示：按 <kbd>⌘K</kbd> 或 <kbd>Ctrl+K</kbd> 開啟快捷指令面板</p>
     </div>
   </section>
 
-  <!-- ==================== 視圖 2：關於我（完整 Bento 簡歷） ==================== -->
+  <!-- ==================== 視圖 2：關於我（3D 聚光燈 Bento 簡歷） ==================== -->
   <main class="about-view" id="about-view" hidden>
     <div class="container">
-      <!-- 子導覽列（返回首頁 + 章節快跳） -->
       <div class="about-subbar no-print">
         <button type="button" class="back-btn" id="back-home-btn">
           <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
@@ -125,7 +139,7 @@
       </div>
 
       <!-- Hero 基本資料卡 -->
-      <section class="card spotlight-card hero-card reveal">
+      <section class="card spotlight-card tilt-card hero-card reveal">
         <div class="hero-top">
           <div class="avatar-wrap">
             <img id="avatar-img" alt="個人頭像" hidden />
@@ -149,8 +163,6 @@
         </div>
 
         <p class="hero-summary" id="profile-summary" hidden></p>
-
-        <!-- 聯絡按鈕列 -->
         <div class="contact-list" id="contact-list"></div>
       </section>
 
@@ -190,7 +202,6 @@
         <div class="bento-grid" id="projects-grid"></div>
       </section>
 
-      <!-- 頁尾 -->
       <footer class="footer">
         <span id="footer-text"></span>
         <span class="updated-at" id="updated-at"></span>
@@ -198,7 +209,7 @@
     </div>
   </main>
 
-  <!-- 聯絡方式彈窗（首頁點擊「聯絡方式」滑出） -->
+  <!-- 聯絡方式彈窗 -->
   <div class="modal-backdrop no-print" id="contact-modal" hidden>
     <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modal-title">
       <div class="modal-head">
@@ -211,6 +222,21 @@
       <div class="modal-contacts" id="modal-contacts"></div>
     </div>
   </div>
+
+  <!-- Cmd+K 快捷指令面板 -->
+  <div class="modal-backdrop no-print" id="cmd-modal" hidden>
+    <div class="cmd-card" role="dialog" aria-modal="true" aria-label="快捷指令面板">
+      <div class="cmd-search-row">
+        <span class="cmd-search-icon">⌘</span>
+        <input type="text" id="cmd-input" placeholder="輸入指令或章節（例如：關於我、技能、PDF、深色）..." autocomplete="off" />
+        <button type="button" class="icon-btn" id="close-cmd-btn">ESC</button>
+      </div>
+      <div class="cmd-list" id="cmd-list"></div>
+    </div>
+  </div>
+
+  <!-- Toast 提示 -->
+  <div class="toast no-print" id="toast" hidden></div>
 
   <script src="./app.js"></script>
 </body>
