@@ -1,3 +1,5 @@
-# BoBo Jhong — Personal Portfolio & Resume
+# 個人履歷
 
-🌐 Live Site: [https://bobojhong.github.io/resume/](https://bobojhong.github.io/resume/)
+這是我的個人自我履歷網站。
+
+🌐 網站連結：[https://bobojhong.github.io/resume/](https://bobojhong.github.io/resume/)
