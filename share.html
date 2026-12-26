@@ -80,8 +80,8 @@
     <h1 id="status-title">正在準備你的個人名片...</h1>
     <p id="status-desc">馬上為你開啟 LINE 好友與群組選擇器</p>
     <div class="actions" id="actions" hidden>
-      <button type="button" class="btn btn-primary" id="retry-btn">📤 再次開啟好友選擇器</button>
-      <a class="btn btn-secondary" id="fallback-link" href="#">🔗 改用分享履歷連結</a>
+      <button type="button" class="btn btn-primary" id="retry-btn">重新開啟好友選擇器</button>
+      <a class="btn btn-secondary" id="fallback-link" href="#">改用分享履歷連結</a>
     </div>
   </div>
 
@@ -134,7 +134,7 @@
       const displayName = safeText(p.name || p.englishName, 40, 'BoBo Jhong');
       const enName = safeText(p.englishName, 40, '');
       const title = safeText(p.title, 70, 'Personal Portfolio & Resume');
-      const tagline = safeText(p.tagline || p.summary, 110, '歡迎點選下方按鈕探索我的個人網站與完整簡歷。');
+      const tagline = safeText(p.tagline || p.summary, 110, '歡迎透過下方按鈕瀏覽我的個人網站與完整簡歷。');
       const status = safeText(p.status, 28, '');
       const location = safeText(p.location, 28, '');
       const avatarHttpsUrl = resolveAvatarHttps(p.avatarUrl);
@@ -145,22 +145,22 @@
         ? {
             type: 'box',
             layout: 'vertical',
-            width: '66px',
-            height: '66px',
-            cornerRadius: '18px',
-            borderWidth: '2px',
-            borderColor: '#3B82F6',
+            width: '64px',
+            height: '64px',
+            cornerRadius: '16px',
+            borderWidth: '1.5px',
+            borderColor: '#93C5FD',
             flex: 0,
             contents: [{ type: 'image', url: avatarHttpsUrl, size: 'full', aspectRatio: '1:1', aspectMode: 'cover' }],
           }
         : {
             type: 'box',
             layout: 'vertical',
-            width: '62px',
-            height: '62px',
-            cornerRadius: '18px',
+            width: '60px',
+            height: '60px',
+            cornerRadius: '16px',
             backgroundColor: '#DBEAFE',
-            borderWidth: '2px',
+            borderWidth: '1.5px',
             borderColor: '#93C5FD',
             justifyContent: 'center',
             alignItems: 'center',
@@ -169,7 +169,7 @@
           };
 
       const headerTextCols = [
-        { type: 'text', text: 'PORTFOLIO & RESUME', color: '#2563EB', size: 'xxs', weight: 'bold' },
+        { type: 'text', text: 'PORTFOLIO / RESUME', color: '#2563EB', size: 'xxs', weight: 'bold' },
         { type: 'text', text: displayName, color: '#0F172A', size: 'xl', weight: 'bold', wrap: true, margin: 'xs' },
       ];
       if (enName && enName !== displayName) {
@@ -177,14 +177,38 @@
       }
 
       const bodyContents = [
-        { type: 'text', text: title, color: '#1D4ED8', size: 'md', weight: 'bold', wrap: true },
+        { type: 'text', text: title, color: '#0F172A', size: 'md', weight: 'bold', wrap: true },
       ];
 
-      const metaBits = [];
-      if (status) metaBits.push(`● ${status}`);
-      if (location) metaBits.push(`📍 ${location}`);
-      if (metaBits.length > 0) {
-        bodyContents.push({ type: 'text', text: metaBits.join('  ·  '), color: '#059669', size: 'xs', weight: 'bold', wrap: true, margin: 'sm' });
+      if (status || location) {
+        const metaRow = [];
+        if (status) {
+          metaRow.push({
+            type: 'box',
+            layout: 'vertical',
+            width: '7px',
+            height: '7px',
+            cornerRadius: '4px',
+            backgroundColor: '#10B981',
+            flex: 0,
+            contents: [{ type: 'filler' }],
+          });
+          metaRow.push({ type: 'text', text: status, color: '#047857', size: 'xs', weight: 'bold', flex: 0 });
+        }
+        if (status && location) {
+          metaRow.push({ type: 'text', text: '·', color: '#CBD5E1', size: 'xs', flex: 0 });
+        }
+        if (location) {
+          metaRow.push({ type: 'text', text: location, color: '#64748B', size: 'xs', flex: 1, wrap: true });
+        }
+        bodyContents.push({
+          type: 'box',
+          layout: 'horizontal',
+          spacing: 'sm',
+          alignItems: 'center',
+          margin: 'sm',
+          contents: metaRow,
+        });
       }
 
       bodyContents.push({
@@ -193,9 +217,9 @@
         backgroundColor: '#F8FAFC',
         borderWidth: '1px',
         borderColor: '#E2E8F0',
-        cornerRadius: '12px',
+        cornerRadius: '10px',
         paddingAll: '12px',
-        margin: 'md',
+        margin: 'lg',
         contents: [{ type: 'text', text: tagline, color: '#334155', size: 'sm', wrap: true, maxLines: 4 }],
       });
 
@@ -212,20 +236,20 @@
             type: 'box',
             layout: 'horizontal',
             spacing: 'xs',
-            margin: idx === 0 ? 'md' : 'xs',
+            margin: idx === 0 ? 'lg' : 'xs',
             contents: rowItems.map((sk) => ({
               type: 'box',
               layout: 'vertical',
-              backgroundColor: '#EFF6FF',
+              backgroundColor: '#F1F5F9',
               borderWidth: '1px',
-              borderColor: '#BFDBFE',
-              cornerRadius: '8px',
-              paddingTop: '4px',
-              paddingBottom: '4px',
+              borderColor: '#E2E8F0',
+              cornerRadius: '6px',
+              paddingTop: '5px',
+              paddingBottom: '5px',
               paddingStart: '6px',
               paddingEnd: '6px',
               flex: 1,
-              contents: [{ type: 'text', text: sk, color: '#1E40AF', size: 'xxs', align: 'center', weight: 'bold', maxLines: 1 }],
+              contents: [{ type: 'text', text: sk, color: '#1E293B', size: 'xxs', align: 'center', weight: 'bold', maxLines: 1 }],
             })),
           });
         });
@@ -237,8 +261,8 @@
           layout: 'horizontal',
           spacing: 'sm',
           contents: [
-            { type: 'button', style: 'primary', color: '#2563EB', height: 'sm', flex: 1, action: { type: 'uri', label: '🌐 個人首頁', uri: SITE_URL } },
-            { type: 'button', style: 'secondary', height: 'sm', flex: 1, action: { type: 'uri', label: '👤 完整簡歷', uri: aboutUrl } },
+            { type: 'button', style: 'primary', color: '#1D4ED8', height: 'sm', flex: 1, action: { type: 'uri', label: '個人首頁', uri: SITE_URL } },
+            { type: 'button', style: 'secondary', height: 'sm', flex: 1, action: { type: 'uri', label: '完整簡歷', uri: aboutUrl } },
           ],
         },
       ];
@@ -247,9 +271,9 @@
         footerContents.push({
           type: 'button',
           style: 'primary',
-          color: '#0EA5E9',
+          color: '#0F172A',
           height: 'sm',
-          action: { type: 'uri', label: '📤 轉傳這張名片', uri: `https://liff.line.me/${encodeURIComponent(liffId)}` },
+          action: { type: 'uri', label: '分享這張名片', uri: `https://liff.line.me/${encodeURIComponent(liffId)}` },
         });
       }
 
@@ -265,7 +289,7 @@
           contents: validContacts.map((c) => ({
             type: 'button',
             style: 'link',
-            color: '#475569',
+            color: '#64748B',
             height: 'sm',
             flex: 1,
             action: { type: 'uri', label: safeText(c.label || '聯絡', 12, '聯絡'), uri: c.url.trim() },
@@ -275,25 +299,39 @@
 
       return {
         type: 'flex',
-        altText: safeText(`🪪 ${displayName} 的個人電子名片`, 350, '🪪 個人電子名片'),
+        altText: safeText(`${displayName}｜個人電子名片`, 350, '個人電子名片'),
         contents: {
           type: 'bubble',
           size: 'mega',
           styles: {
-            header: { backgroundColor: '#EFF6FF' },
+            header: { backgroundColor: '#F8FAFC' },
             body: { backgroundColor: '#FFFFFF', separator: true, separatorColor: '#E2E8F0' },
             footer: { backgroundColor: '#F8FAFC', separator: true, separatorColor: '#E2E8F0' },
           },
           header: {
             type: 'box',
-            layout: 'horizontal',
-            spacing: 'md',
-            alignItems: 'center',
-            paddingAll: '18px',
-            contents: [avatarBox, { type: 'box', layout: 'vertical', flex: 1, justifyContent: 'center', contents: headerTextCols }],
+            layout: 'vertical',
+            paddingAll: '0px',
+            contents: [
+              {
+                type: 'box',
+                layout: 'vertical',
+                height: '3px',
+                backgroundColor: '#2563EB',
+                contents: [{ type: 'filler' }],
+              },
+              {
+                type: 'box',
+                layout: 'horizontal',
+                spacing: 'md',
+                alignItems: 'center',
+                paddingAll: '20px',
+                contents: [avatarBox, { type: 'box', layout: 'vertical', flex: 1, justifyContent: 'center', contents: headerTextCols }],
+              },
+            ],
           },
-          body: { type: 'box', layout: 'vertical', paddingAll: '18px', contents: bodyContents },
-          footer: { type: 'box', layout: 'vertical', spacing: 'sm', paddingAll: '14px', contents: footerContents },
+          body: { type: 'box', layout: 'vertical', paddingAll: '20px', contents: bodyContents },
+          footer: { type: 'box', layout: 'vertical', spacing: 'sm', paddingAll: '16px', contents: footerContents },
         },
       };
     }
@@ -309,7 +347,7 @@
       try {
         const res = await liff.shareTargetPicker([cachedFlexMessage]);
         if (res) {
-          setStatus('✅ 名片已成功送出！', '視窗即將自動關閉', false, false);
+          setStatus('名片已成功送出', '視窗即將自動關閉', false, false);
           setTimeout(() => liff.closeWindow(), 800);
         } else {
           setStatus('已取消分享', '你可以隨時點下方按鈕重新選擇對象。', false, true);

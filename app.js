@@ -277,14 +277,14 @@ function animateCountUp(el, targetNum, suffix) {
 
 function getCommandItems() {
   const items = [
-    { label: '🏠 回到首頁', hint: 'Home', run: () => navigateTo('home') },
-    { label: '👤 查看「關於我」完整簡歷', hint: 'About', run: () => navigateTo('about') },
-    { label: '💼 跳到「工作經歷」', hint: 'Experience', run: () => navigateTo('about', 'experience') },
-    { label: '⚡ 跳到「技能專長」', hint: 'Skills', run: () => navigateTo('about', 'skills') },
-    { label: '🎓 跳到「學歷與證照」', hint: 'Education', run: () => navigateTo('about', 'credentials') },
-    { label: '📞 開啟「聯絡方式」', hint: 'Connect', run: () => { document.getElementById('contact-modal').hidden = false; } },
-    { label: '🌗 切換深色 / 淺色主題', hint: 'Theme', run: toggleTheme },
-    { label: '📄 列印 / 匯出 A4 PDF 履歷', hint: 'PDF', run: () => window.print() },
+    { icon: 'home', label: '回到首頁', hint: 'Home', run: () => navigateTo('home') },
+    { icon: 'user', label: '查看「關於我」完整簡歷', hint: 'About', run: () => navigateTo('about') },
+    { icon: 'briefcase', label: '跳到「工作經歷」', hint: 'Experience', run: () => navigateTo('about', 'experience') },
+    { icon: 'layers', label: '跳到「技能專長」', hint: 'Skills', run: () => navigateTo('about', 'skills') },
+    { icon: 'award', label: '跳到「學歷與證照」', hint: 'Education', run: () => navigateTo('about', 'credentials') },
+    { icon: 'mail', label: '開啟「聯絡方式」', hint: 'Connect', run: () => { document.getElementById('contact-modal').hidden = false; } },
+    { icon: 'contrast', label: '切換深色 / 淺色主題', hint: 'Theme', run: toggleTheme },
+    { icon: 'printer', label: '列印 / 匯出 A4 PDF 履歷', hint: 'PDF', run: () => window.print() },
   ];
 
   const emailContact = (latestResumeData.contacts || []).find(
@@ -293,9 +293,10 @@ function getCommandItems() {
   if (emailContact) {
     const emailAddr = (emailContact.url || '').replace(/^mailto:/i, '') || emailContact.text;
     items.push({
-      label: `📋 複製 Email（${emailAddr}）`,
+      icon: 'copy',
+      label: `複製 Email（${emailAddr}）`,
       hint: 'Copy',
-      run: () => copyTextWithToast(emailAddr, '✅ 已複製 Email！'),
+      run: () => copyTextWithToast(emailAddr, '已複製 Email'),
     });
   }
 
@@ -321,7 +322,8 @@ function initCommandPalette() {
       btn.className = `cmd-item${idx === 0 ? ' is-selected' : ''}`;
 
       const left = document.createElement('span');
-      left.textContent = item.label;
+      left.className = 'cmd-item-left';
+      left.append(createUiIconEl(item.icon), document.createTextNode(item.label));
       const right = document.createElement('span');
       right.className = 'cmd-item-hint';
       right.textContent = item.hint;
@@ -574,7 +576,7 @@ async function loadResume() {
   } catch (err) {
     console.error('[Resume Load Error]', err);
     if (!renderedFromCache) {
-      errorBanner.textContent = `⚠️ 無法讀取 Google 試算表資料（${err.message}），請確認 GAS 網頁應用程式權限已設為「所有人」。`;
+      errorBanner.textContent = `無法讀取履歷資料（${err.message}），請稍後重試。`;
       errorBanner.hidden = false;
       renderResume(DEMO_DATA);
     }
@@ -621,7 +623,7 @@ function renderResume(data) {
 
   const homeLoc = document.getElementById('home-location');
   if (p.location) {
-    homeLoc.textContent = `📍 ${p.location}`;
+    setLocationPill(homeLoc, p.location);
     homeLoc.hidden = false;
   } else {
     homeLoc.hidden = true;
@@ -650,7 +652,7 @@ function renderResume(data) {
 
   const locEl = document.getElementById('profile-location');
   if (p.location) {
-    locEl.textContent = `📍 ${p.location}`;
+    setLocationPill(locEl, p.location);
     locEl.hidden = false;
   } else {
     locEl.hidden = true;
@@ -1064,7 +1066,37 @@ const CONTACT_SVG_ICONS = {
     '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>',
   web:
     '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>',
+  pin:
+    '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>',
+  home:
+    '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>',
+  user:
+    '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>',
+  briefcase:
+    '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>',
+  layers:
+    '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>',
+  award:
+    '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="7"/><polyline points="8.21 13.89 7 23 12 20 17 23 15.79 13.88"/></svg>',
+  contrast:
+    '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 18a6 6 0 0 0 0-12v12z"/></svg>',
+  printer:
+    '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>',
+  copy:
+    '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>',
 };
+
+function createUiIconEl(key) {
+  const span = document.createElement('span');
+  span.className = 'svg-icon';
+  span.innerHTML = CONTACT_SVG_ICONS[key] || CONTACT_SVG_ICONS.web;
+  return span;
+}
+
+function setLocationPill(el, text) {
+  el.textContent = '';
+  el.append(createUiIconEl('pin'), document.createTextNode(text));
+}
 
 function resolveContactIconKey(icon, label, url) {
   const combined = `${icon || ''} ${label || ''} ${url || ''}`.toLowerCase();

@@ -1228,6 +1228,12 @@ html[data-theme="light"] .error-banner {
   background: var(--accent-soft);
 }
 
+.cmd-item-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
 .cmd-item-hint {
   font-family: "JetBrains Mono", monospace;
   font-size: 0.74rem;
