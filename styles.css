@@ -45,6 +45,10 @@ html[data-theme="light"] {
   box-sizing: border-box;
 }
 
+[hidden] {
+  display: none !important;
+}
+
 html {
   scroll-behavior: smooth;
 }
@@ -1101,7 +1105,8 @@ html[data-theme="light"] .error-banner {
     display: none !important;
   }
 
-  #about-view {
+  #about-view,
+  #about-view[hidden] {
     display: block !important;
   }
 
