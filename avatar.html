@@ -1716,10 +1716,11 @@
       const msgList = document.getElementById('messages');
       msgList.textContent = '';
 
-      if (!botApiUrl || !liffId) {
+      const isPreview = new URLSearchParams(window.location.search).get('preview') === '1';
+      if (isPreview || !botApiUrl || !liffId) {
         isConnected = false;
         setStageStatus('預覽模式');
-        appendMessage('assistant', '嗨！我是你的虛擬助手 Nova ✨ 點我可以跟我互動喔！');
+        appendMessage('assistant', '嗨！我是你的 3D 虛擬助手 Nova，點我可以互動喔！');
         return;
       }
 
