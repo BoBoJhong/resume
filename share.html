@@ -9,6 +9,7 @@
   <script charset="utf-8" src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
   <style>
     * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
     body {
       margin: 0;
       min-height: 100vh;
@@ -17,7 +18,7 @@
       justify-content: center;
       padding: 24px;
       font-family: -apple-system, BlinkMacSystemFont, "Noto Sans TC", sans-serif;
-      background: #05070c;
+      background: #04060b;
       color: #f8fafc;
     }
     .box {
@@ -25,10 +26,10 @@
       max-width: 380px;
       padding: 28px 24px;
       border-radius: 20px;
-      background: rgba(15, 20, 32, 0.9);
-      border: 1px solid rgba(56, 189, 248, 0.28);
+      background: rgba(15, 23, 42, 0.92);
+      border: 1px solid rgba(56, 189, 248, 0.3);
       text-align: center;
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
     }
     .spinner {
       width: 36px;
@@ -71,7 +72,6 @@
       color: #e2e8f0;
       border: 1px solid rgba(255, 255, 255, 0.14);
     }
-    [hidden] { display: none !important; }
   </style>
 </head>
 <body>
@@ -86,7 +86,6 @@
   </div>
 
   <script>
-    // 到 LINE Developers 建好 LIFF App 後，把 LIFF ID 填在這裡（或透過 Endpoint URL 帶 ?liffId=xxx）
     const DEFAULT_LIFF_ID = '2013446475-UDj2L1Q3';
     const SITE_URL = 'https://bobojhong.github.io/resume/';
     const RESUME_API_URL = 'https://script.google.com/macros/s/AKfycbz411oqz1YWHjsz6zAvdxrIL2yXN-QQBgIZ1CWD9JSxqP6hJz8nXm3zW3-S6Mo59gb2/exec';
@@ -106,6 +105,12 @@
       return str.length > maxLen ? `${str.slice(0, maxLen)}...` : str;
     }
 
+    function chunkArray(arr, size) {
+      const out = [];
+      for (let i = 0; i < arr.length; i += size) out.push(arr.slice(i, i + size));
+      return out;
+    }
+
     function resolveAvatarHttps(rawUrl) {
       if (!rawUrl || typeof rawUrl !== 'string') return '';
       const trimmed = rawUrl.trim();
@@ -121,7 +126,7 @@
       return `https://line.me/R/share?text=${encodeURIComponent(text)}`;
     }
 
-    function buildFlexBusinessCard(data) {
+    function buildDarkFlexCard(data, liffId) {
       const p = (data && data.profile) || {};
       const skills = (data && data.skills) || [];
       const contacts = (data && data.contacts) || [];
@@ -129,100 +134,163 @@
       const displayName = safeText(p.name || p.englishName, 40, 'BoBo Jhong');
       const enName = safeText(p.englishName, 40, '');
       const title = safeText(p.title, 70, 'Personal Portfolio & Resume');
-      const tagline = safeText(p.tagline || p.summary, 110, '歡迎點選下方按鈕瀏覽我的個人簡歷與作品。');
-      const status = safeText(p.status, 30, '');
-      const location = safeText(p.location, 30, '');
+      const tagline = safeText(p.tagline || p.summary, 110, '歡迎點選下方按鈕探索我的個人網站與完整簡歷。');
+      const status = safeText(p.status, 28, '');
+      const location = safeText(p.location, 28, '');
       const avatarHttpsUrl = resolveAvatarHttps(p.avatarUrl);
+      const initialLetter = safeText((p.englishName || p.name || 'B').slice(0, 1).toUpperCase(), 1, 'B');
       const aboutUrl = `${SITE_URL.replace(/#.*$/, '')}#about`;
 
+      const avatarBox = avatarHttpsUrl
+        ? {
+            type: 'box',
+            layout: 'vertical',
+            width: '66px',
+            height: '66px',
+            cornerRadius: '18px',
+            borderWidth: '2px',
+            borderColor: '#10B981',
+            flex: 0,
+            contents: [{ type: 'image', url: avatarHttpsUrl, size: 'full', aspectRatio: '1:1', aspectMode: 'cover' }],
+          }
+        : {
+            type: 'box',
+            layout: 'vertical',
+            width: '62px',
+            height: '62px',
+            cornerRadius: '18px',
+            backgroundColor: '#0F1B2D',
+            borderWidth: '2px',
+            borderColor: '#38BDF8',
+            justifyContent: 'center',
+            alignItems: 'center',
+            flex: 0,
+            contents: [{ type: 'text', text: initialLetter, color: '#34D399', size: 'xxl', weight: 'bold', align: 'center' }],
+          };
+
       const headerTextCols = [
-        { type: 'text', text: 'DIGITAL BUSINESS CARD', color: '#34D399', size: 'xxs', weight: 'bold' },
+        { type: 'text', text: 'PORTFOLIO & RESUME', color: '#34D399', size: 'xxs', weight: 'bold' },
         { type: 'text', text: displayName, color: '#F8FAFC', size: 'xl', weight: 'bold', wrap: true, margin: 'xs' },
       ];
       if (enName && enName !== displayName) {
         headerTextCols.push({ type: 'text', text: enName, color: '#94A3B8', size: 'xs', wrap: true });
       }
 
-      const headerContents = [];
-      if (avatarHttpsUrl) {
-        headerContents.push({
-          type: 'box',
-          layout: 'vertical',
-          width: '64px',
-          height: '64px',
-          cornerRadius: '16px',
-          borderWidth: '2px',
-          borderColor: '#34D399',
-          flex: 0,
-          contents: [{ type: 'image', url: avatarHttpsUrl, size: 'full', aspectRatio: '1:1', aspectMode: 'cover' }],
-        });
-      }
-      headerContents.push({ type: 'box', layout: 'vertical', flex: 1, justifyContent: 'center', contents: headerTextCols });
-
       const bodyContents = [
-        { type: 'text', text: title, color: '#0284C7', size: 'md', weight: 'bold', wrap: true },
+        { type: 'text', text: title, color: '#38BDF8', size: 'md', weight: 'bold', wrap: true },
       ];
 
       const metaBits = [];
       if (status) metaBits.push(`● ${status}`);
       if (location) metaBits.push(`📍 ${location}`);
       if (metaBits.length > 0) {
-        bodyContents.push({ type: 'text', text: metaBits.join('  ·  '), color: '#059669', size: 'xs', weight: 'bold', wrap: true, margin: 'sm' });
+        bodyContents.push({ type: 'text', text: metaBits.join('  ·  '), color: '#34D399', size: 'xs', weight: 'bold', wrap: true, margin: 'sm' });
       }
 
       bodyContents.push({
         type: 'box',
         layout: 'vertical',
-        backgroundColor: '#F8FAFC',
-        cornerRadius: '10px',
+        backgroundColor: '#162033',
+        borderWidth: '1px',
+        borderColor: '#24324B',
+        cornerRadius: '12px',
         paddingAll: '12px',
         margin: 'md',
-        contents: [{ type: 'text', text: tagline, color: '#334155', size: 'sm', wrap: true, maxLines: 4 }],
+        contents: [{ type: 'text', text: tagline, color: '#CBD5E1', size: 'sm', wrap: true, maxLines: 4 }],
       });
 
       const topSkills = [];
       skills.forEach((g) => {
         (g.items || []).forEach((item) => {
-          if (item && topSkills.length < 6 && !topSkills.includes(item)) topSkills.push(item);
+          if (item && topSkills.length < 6 && !topSkills.includes(item)) topSkills.push(safeText(item, 16, ''));
         });
       });
+
       if (topSkills.length > 0) {
-        bodyContents.push({ type: 'text', text: `⚡ ${topSkills.join(' · ')}`, color: '#64748B', size: 'xs', wrap: true, margin: 'md' });
+        chunkArray(topSkills, 3).forEach((rowItems, idx) => {
+          bodyContents.push({
+            type: 'box',
+            layout: 'horizontal',
+            spacing: 'xs',
+            margin: idx === 0 ? 'md' : 'xs',
+            contents: rowItems.map((sk) => ({
+              type: 'box',
+              layout: 'vertical',
+              backgroundColor: '#1E293B',
+              borderWidth: '1px',
+              borderColor: '#334155',
+              cornerRadius: '8px',
+              paddingTop: '4px',
+              paddingBottom: '4px',
+              paddingStart: '6px',
+              paddingEnd: '6px',
+              flex: 1,
+              contents: [{ type: 'text', text: sk, color: '#93C5FD', size: 'xxs', align: 'center', weight: 'bold', maxLines: 1 }],
+            })),
+          });
+        });
       }
 
       const footerContents = [
-        { type: 'button', style: 'primary', color: '#10B981', height: 'sm', action: { type: 'uri', label: '🌐 開啟個人首頁', uri: SITE_URL } },
-        { type: 'button', style: 'secondary', height: 'sm', action: { type: 'uri', label: '👤 查看完整簡歷', uri: aboutUrl } },
-        { type: 'button', style: 'link', color: '#0284C7', height: 'sm', action: { type: 'uri', label: '🔗 分享履歷連結', uri: buildLinkShareUrl(displayName) } },
+        {
+          type: 'box',
+          layout: 'horizontal',
+          spacing: 'sm',
+          contents: [
+            { type: 'button', style: 'primary', color: '#10B981', height: 'sm', flex: 1, action: { type: 'uri', label: '🌐 個人首頁', uri: SITE_URL } },
+            { type: 'button', style: 'primary', color: '#1E293B', height: 'sm', flex: 1, action: { type: 'uri', label: '👤 完整簡歷', uri: aboutUrl } },
+          ],
+        },
       ];
 
-      const preferredContact = contacts.find(
-        (c) => c && /^(?:https?:\/\/|mailto:|tel:).+/i.test(String(c.url || '').trim()) && /(github|linkedin|mail)/i.test(String(c.icon || c.label || ''))
-      );
-      if (preferredContact) {
-        footerContents.splice(2, 0, {
+      if (liffId) {
+        footerContents.push({
           type: 'button',
-          style: 'link',
-          color: '#334155',
+          style: 'primary',
+          color: '#0284C7',
           height: 'sm',
-          action: { type: 'uri', label: safeText(`💼 ${preferredContact.label || '聯絡我'}`, 18, '💼 聯絡我'), uri: preferredContact.url.trim() },
+          action: { type: 'uri', label: '📤 轉傳這張名片', uri: `https://liff.line.me/${encodeURIComponent(liffId)}` },
+        });
+      }
+
+      const validContacts = contacts
+        .filter((c) => c && /^(?:https?:\/\/|mailto:|tel:).+/i.test(String(c.url || '').trim()))
+        .slice(0, 3);
+      if (validContacts.length > 0) {
+        footerContents.push({
+          type: 'box',
+          layout: 'horizontal',
+          spacing: 'xs',
+          margin: 'xs',
+          contents: validContacts.map((c) => ({
+            type: 'button',
+            style: 'link',
+            color: '#94A3B8',
+            height: 'sm',
+            flex: 1,
+            action: { type: 'uri', label: safeText(c.label || '聯絡', 12, '聯絡'), uri: c.url.trim() },
+          })),
         });
       }
 
       return {
         type: 'flex',
-        altText: safeText(`🪪 ${displayName} 的個人名片與簡歷`, 350, '🪪 個人名片與簡歷'),
+        altText: safeText(`🪪 ${displayName} 的個人電子名片`, 350, '🪪 個人電子名片'),
         contents: {
           type: 'bubble',
           size: 'mega',
+          styles: {
+            header: { backgroundColor: '#090E1A' },
+            body: { backgroundColor: '#0F172A', separator: true, separatorColor: '#1E293B' },
+            footer: { backgroundColor: '#0B1220', separator: true, separatorColor: '#1E293B' },
+          },
           header: {
             type: 'box',
             layout: 'horizontal',
             spacing: 'md',
             alignItems: 'center',
-            backgroundColor: '#0F172A',
             paddingAll: '18px',
-            contents: headerContents,
+            contents: [avatarBox, { type: 'box', layout: 'vertical', flex: 1, justifyContent: 'center', contents: headerTextCols }],
           },
           body: { type: 'box', layout: 'vertical', paddingAll: '18px', contents: bodyContents },
           footer: { type: 'box', layout: 'vertical', spacing: 'sm', paddingAll: '14px', contents: footerContents },
@@ -257,7 +325,7 @@
       document.getElementById('fallback-link').href = buildLinkShareUrl('BoBo Jhong');
 
       if (!liffId) {
-        setStatus('尚未設定 LIFF ID', '請在 share.html 的 DEFAULT_LIFF_ID 填入你的 LIFF ID，或在 Endpoint URL 加上 ?liffId=你的ID。', false, true);
+        setStatus('尚未設定 LIFF ID', '請設定 DEFAULT_LIFF_ID。', false, true);
         return;
       }
 
@@ -269,7 +337,7 @@
 
         const displayName = (apiData && apiData.profile && (apiData.profile.name || apiData.profile.englishName)) || 'BoBo Jhong';
         document.getElementById('fallback-link').href = buildLinkShareUrl(displayName);
-        cachedFlexMessage = buildFlexBusinessCard(apiData);
+        cachedFlexMessage = buildDarkFlexCard(apiData, liffId);
 
         if (!liff.isLoggedIn()) {
           liff.login();
