@@ -774,8 +774,7 @@ function renderContactsInto(container, contacts) {
       }
     }
 
-    const iconSpan = document.createElement('span');
-    iconSpan.textContent = getContactEmoji(c.icon);
+    const iconSpan = createContactIconEl(c.icon, c.label, c.url);
     const textSpan = document.createElement('span');
     textSpan.textContent = c.text || c.label;
 
@@ -811,8 +810,7 @@ function renderModalContacts(contacts) {
     const left = document.createElement('div');
     left.className = 'modal-contact-left';
 
-    const icon = document.createElement('span');
-    icon.textContent = getContactEmoji(c.icon);
+    const icon = createContactIconEl(c.icon, c.label, c.url);
 
     const textBox = document.createElement('div');
     const label = document.createElement('div');
@@ -1049,19 +1047,43 @@ function buildTagRow(tags) {
   return row;
 }
 
-function getContactEmoji(icon) {
-  const map = {
-    mail: '✉️',
-    email: '✉️',
-    github: '💻',
-    linkedin: '💼',
-    line: '💬',
-    message: '💬',
-    phone: '📞',
-    web: '🌐',
-    website: '🌐',
-  };
-  return map[icon] || '🔗';
+const CONTACT_SVG_ICONS = {
+  github:
+    '<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.57.1.78-.25.78-.55 0-.27-.01-1-.02-1.96-3.2.7-3.87-1.54-3.87-1.54-.52-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.71 1.26 3.37.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.68 0-1.25.45-2.28 1.18-3.08-.12-.29-.51-1.46.11-3.04 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.76 0c2.2-1.49 3.17-1.18 3.17-1.18.62 1.58.23 2.75.11 3.04.74.8 1.18 1.83 1.18 3.08 0 4.41-2.69 5.39-5.26 5.67.42.36.79 1.07.79 2.15 0 1.55-.01 2.8-.01 3.18 0 .31.21.66.79.55A11.5 11.5 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z"/></svg>',
+  linkedin:
+    '<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M4.98 3.5a2.48 2.48 0 1 1 0 4.96 2.48 2.48 0 0 1 0-4.96ZM3 9h3.96v12H3V9Zm7.24 0h3.8v1.64h.05c.53-1 1.82-2.06 3.75-2.06 4.01 0 4.75 2.64 4.75 6.07V21h-3.96v-5.63c0-1.34-.03-3.07-1.87-3.07-1.87 0-2.16 1.46-2.16 2.97V21h-3.96V9Z"/></svg>',
+  mail:
+    '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>',
+  line:
+    '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5Z"/></svg>',
+  x:
+    '<svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231 5.45-6.231Zm-1.161 17.52h1.833L7.084 4.126H5.117L17.083 19.77Z"/></svg>',
+  instagram:
+    '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/></svg>',
+  phone:
+    '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>',
+  web:
+    '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>',
+};
+
+function resolveContactIconKey(icon, label, url) {
+  const combined = `${icon || ''} ${label || ''} ${url || ''}`.toLowerCase();
+  if (combined.includes('github')) return 'github';
+  if (combined.includes('linkedin')) return 'linkedin';
+  if (combined.includes('mail') || combined.includes('@')) return 'mail';
+  if (combined.includes('line') || combined.includes('message')) return 'line';
+  if (combined.includes('twitter') || combined.includes('x.com') || icon === 'x') return 'x';
+  if (combined.includes('instagram') || icon === 'ig') return 'instagram';
+  if (combined.includes('phone') || combined.includes('tel:')) return 'phone';
+  return 'web';
+}
+
+function createContactIconEl(icon, label, url) {
+  const span = document.createElement('span');
+  span.className = 'svg-icon';
+  const key = resolveContactIconKey(icon, label, url);
+  span.innerHTML = CONTACT_SVG_ICONS[key] || CONTACT_SVG_ICONS.web;
+  return span;
 }
 
 function extractGoogleDriveFileId(url) {

@@ -918,6 +918,20 @@ html[data-theme="light"] .error-banner {
   background: var(--accent-soft);
 }
 
+.svg-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  color: var(--accent-2);
+  transition: color 0.15s ease;
+}
+
+.contact-btn:hover .svg-icon,
+.modal-contact-item:hover .svg-icon {
+  color: var(--accent);
+}
+
 /* 章節標題 */
 .section {
   margin-bottom: 42px;
