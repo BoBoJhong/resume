@@ -171,11 +171,23 @@ function renderResume(data) {
   document.getElementById('profile-title').textContent = p.title || '';
   document.getElementById('profile-tagline').textContent = p.tagline || '';
 
-  // 頭像
+  // 頭像（自動支援 Google Drive 分享連結轉換、一般圖片網址、或相對路徑如 ./avatar.jpg）
   const avatarImg = document.getElementById('avatar-img');
   const avatarFallback = document.getElementById('avatar-fallback');
-  if (isSafeUrl(p.avatarUrl, ['https:', 'http:'])) {
-    avatarImg.src = p.avatarUrl;
+  const resolvedAvatar = resolveAvatarUrl(p.avatarUrl);
+  if (resolvedAvatar) {
+    avatarImg.onerror = () => {
+      // 若 Drive thumbnail 失敗，自動嘗試 lh3 備援；再失敗則優雅退回首字頭像
+      const driveId = extractGoogleDriveFileId(p.avatarUrl);
+      const fallbackDriveUrl = driveId ? `https://lh3.googleusercontent.com/d/${driveId}=w800` : '';
+      if (fallbackDriveUrl && avatarImg.src !== fallbackDriveUrl) {
+        avatarImg.src = fallbackDriveUrl;
+        return;
+      }
+      avatarImg.hidden = true;
+      avatarFallback.hidden = false;
+    };
+    avatarImg.src = resolvedAvatar;
     avatarImg.hidden = false;
     avatarFallback.hidden = true;
   } else {
@@ -483,6 +495,34 @@ function getContactEmoji(icon) {
     website: '🌐',
   };
   return map[icon] || '🔗';
+}
+
+function extractGoogleDriveFileId(url) {
+  if (!url || typeof url !== 'string') return '';
+  const trimmed = url.trim();
+  const byPath = trimmed.match(/drive\.google\.com\/file\/d\/([a-zA-Z0-9_-]+)/);
+  if (byPath) return byPath[1];
+  const byQuery = trimmed.match(/drive\.google\.com\/(?:open|uc|thumbnail)\?[^#]*[?&]?id=([a-zA-Z0-9_-]+)/);
+  if (byQuery) return byQuery[1];
+  return '';
+}
+
+function resolveAvatarUrl(rawUrl) {
+  if (!rawUrl || typeof rawUrl !== 'string') return '';
+  const trimmed = rawUrl.trim();
+  if (!trimmed) return '';
+
+  // 允許相對路徑（例如直接把 avatar.jpg 放進 GitHub 專案並填 ./avatar.jpg）
+  if (/^\.?\/[^/].*/.test(trimmed)) {
+    return trimmed;
+  }
+
+  const driveId = extractGoogleDriveFileId(trimmed);
+  if (driveId) {
+    return `https://drive.google.com/thumbnail?id=${driveId}&sz=w800`;
+  }
+
+  return isSafeUrl(trimmed, ['https:', 'http:']) ? trimmed : '';
 }
 
 function isSafeUrl(url, allowedProtocols) {
