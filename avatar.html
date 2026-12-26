@@ -1,0 +1,1186 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+  <meta name="theme-color" content="#1E2A3A" />
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+  <title>3D 語音秘書 Nova | BoBo Agent</title>
+  <script charset="utf-8" src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/",
+        "@pixiv/three-vrm": "https://cdn.jsdelivr.net/npm/@pixiv/three-vrm@3.2.1/lib/three-vrm.module.min.js"
+      }
+    }
+  </script>
+  <style>
+    :root {
+      --ti-dark: #1A2433;
+      --ti-mid: #223042;
+      --ti-light: #2B3D54;
+      --ti-silver: #9FB4CE;
+      --ti-glint: #7DD3FC;
+      --bg: #F6F5F2;
+      --card: #FDFCFA;
+      --border: #E6E3DC;
+      --ink: #27272A;
+      --muted: #78716C;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    [hidden] { display: none !important; }
+    html, body {
+      margin: 0;
+      height: 100%;
+      overflow: hidden;
+      font-family: -apple-system, BlinkMacSystemFont, "Inter", "Noto Sans TC", sans-serif;
+      background: #1A2433;
+      color: #F8FAFC;
+    }
+
+    .app-shell {
+      display: flex;
+      flex-direction: column;
+      height: 100dvh;
+      max-width: 560px;
+      margin: 0 auto;
+      background: linear-gradient(180deg, #1A2433 0%, #223042 46%, #F6F5F2 46%, #F6F5F2 100%);
+      position: relative;
+    }
+
+    /* 3D 舞台區（上半部） */
+    .stage-wrap {
+      position: relative;
+      height: 46%;
+      min-height: 270px;
+      background: radial-gradient(circle at 50% 38%, #2E425B 0%, #1F2D40 55%, #16202E 100%);
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+    #avatar-canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      touch-action: none;
+    }
+
+    /* 頂部透明工具列 */
+    .topbar {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      padding: calc(12px + env(safe-area-inset-top)) 14px 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      z-index: 10;
+      pointer-events: none;
+    }
+    .topbar > * { pointer-events: auto; }
+    .persona-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.56);
+      border: 1px solid rgba(159, 180, 206, 0.3);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      font-size: 12px;
+      font-weight: 700;
+      color: #F8FAFC;
+    }
+    .live-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #4ADE80;
+      box-shadow: 0 0 8px rgba(74, 222, 128, 0.8);
+    }
+    .live-dot.is-thinking { background: #7DD3FC; box-shadow: 0 0 10px #7DD3FC; }
+    .live-dot.is-speaking { background: #34D399; animation: pulse 0.9s infinite; }
+    @keyframes pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.45); } }
+
+    .top-btns {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .glass-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      height: 32px;
+      padding: 0 10px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.56);
+      border: 1px solid rgba(159, 180, 206, 0.3);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      color: #E8EEF5;
+      font-size: 12px;
+      font-weight: 600;
+      text-decoration: none;
+      cursor: pointer;
+    }
+    .glass-btn.is-muted { opacity: 0.55; }
+
+    /* 舞台下方字幕條 */
+    .stage-caption {
+      position: absolute;
+      left: 14px;
+      right: 14px;
+      bottom: 12px;
+      display: flex;
+      justify-content: center;
+      pointer-events: none;
+      z-index: 8;
+    }
+    .caption-pill {
+      max-width: 92%;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.62);
+      border: 1px solid rgba(159, 180, 206, 0.25);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      font-size: 12px;
+      color: #D7E2EE;
+      text-align: center;
+    }
+
+    /* 下半部暖陶瓷對話區 */
+    .chat-panel {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      background: var(--bg);
+      color: var(--ink);
+      border-radius: 22px 22px 0 0;
+      margin-top: -14px;
+      position: relative;
+      z-index: 12;
+      overflow: hidden;
+      box-shadow: 0 -8px 28px rgba(0, 0, 0, 0.18);
+    }
+
+    .messages {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px 14px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .bubble-row {
+      display: flex;
+      flex-direction: column;
+      max-width: 84%;
+    }
+    .bubble-row.is-user { align-self: flex-end; align-items: flex-end; }
+    .bubble-row.is-assistant { align-self: flex-start; align-items: flex-start; }
+
+    .bubble {
+      padding: 10px 13px;
+      border-radius: 14px;
+      font-size: 14px;
+      line-height: 1.5;
+      word-break: break-word;
+      white-space: pre-wrap;
+    }
+    .bubble-row.is-user .bubble {
+      background: linear-gradient(135deg, #223042, #2B3D54);
+      color: #F8FAFC;
+      border-bottom-right-radius: 4px;
+    }
+    .bubble-row.is-assistant .bubble {
+      background: var(--card);
+      color: var(--ink);
+      border: 1px solid var(--border);
+      border-bottom-left-radius: 4px;
+    }
+    .todo-chip {
+      margin-top: 5px;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: #E7ECF2;
+      border: 1px solid #CBD5E1;
+      color: #223042;
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    /* 快捷提問列 */
+    .quick-row {
+      display: flex;
+      gap: 6px;
+      padding: 6px 14px 4px;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .quick-row::-webkit-scrollbar { display: none; }
+    .quick-chip {
+      flex-shrink: 0;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: #44403C;
+      border-radius: 999px;
+      padding: 5px 11px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    /* 底部語音＋文字輸入列 */
+    .composer {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 12px calc(12px + env(safe-area-inset-bottom));
+      background: #EFECE7;
+      border-top: 1px solid #E4E0D8;
+    }
+    .mic-btn {
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      border: 1px solid #CBD5E1;
+      background: var(--card);
+      color: var(--ti-mid);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      font-size: 18px;
+    }
+    .mic-btn.is-listening {
+      background: #DC2626;
+      border-color: #DC2626;
+      color: #FFFFFF;
+      box-shadow: 0 0 0 6px rgba(220, 38, 38, 0.18);
+    }
+    .msg-input {
+      flex: 1;
+      height: 42px;
+      border-radius: 999px;
+      border: 1px solid #DDD9D0;
+      background: var(--card);
+      color: var(--ink);
+      padding: 0 15px;
+      font-size: 14px;
+      outline: none;
+    }
+    .msg-input:focus { border-color: var(--ti-light); }
+    .send-btn {
+      height: 42px;
+      padding: 0 16px;
+      border-radius: 999px;
+      border: 0;
+      background: linear-gradient(135deg, #223042, #2E425B);
+      color: #F8FAFC;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .send-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    /* 設定抽屜（VRM 模型上傳 ＋ API/LIFF 設定） */
+    .modal-bg {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      z-index: 40;
+    }
+    .drawer {
+      width: 100%;
+      max-width: 560px;
+      background: var(--card);
+      color: var(--ink);
+      border-radius: 20px 20px 0 0;
+      padding: 18px 18px calc(22px + env(safe-area-inset-bottom));
+      max-height: 82vh;
+      overflow-y: auto;
+    }
+    .drawer-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+    .drawer-head h2 { margin: 0; font-size: 16px; color: var(--ti-mid); }
+    .close-btn {
+      border: 0;
+      background: #EFECE7;
+      color: var(--ink);
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      font-size: 16px;
+      cursor: pointer;
+    }
+    .field { margin-bottom: 12px; }
+    .field label { display: block; font-size: 12px; font-weight: 700; color: var(--ti-mid); margin-bottom: 5px; }
+    .field input[type="text"],
+    .field input[type="url"] {
+      width: 100%;
+      padding: 9px 11px;
+      border: 1px solid #CBD5E1;
+      border-radius: 9px;
+      font-size: 13px;
+    }
+    .field-hint { font-size: 11px; color: var(--muted); margin-top: 4px; line-height: 1.45; }
+    .drawer-actions { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+    .btn-sec {
+      border: 1px solid #DDD9D0;
+      background: #F2F0EC;
+      color: var(--ink);
+      border-radius: 9px;
+      padding: 8px 12px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .toast {
+      position: fixed;
+      top: calc(56px + env(safe-area-inset-top));
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(15, 23, 42, 0.88);
+      color: #F8FAFC;
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      z-index: 60;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- 上半部：Three.js + VRM 3D 虛擬人舞台 -->
+    <section class="stage-wrap">
+      <div class="topbar">
+        <div class="persona-badge">
+          <span class="live-dot" id="live-dot"></span>
+          <span id="assistant-name">Nova · 3D 秘書</span>
+        </div>
+        <div class="top-btns">
+          <a class="glass-btn" id="todo-link" href="https://liff.line.me/2013446475-8o07Tp4b">📋 <span id="todo-badge">待辦</span></a>
+          <button type="button" class="glass-btn" id="voice-toggle" title="開關語音朗讀">🔊</button>
+          <button type="button" class="glass-btn" id="settings-btn" title="設定與自訂 3D 模型">⚙</button>
+        </div>
+      </div>
+
+      <canvas id="avatar-canvas"></canvas>
+
+      <div class="stage-caption">
+        <div class="caption-pill" id="stage-status">點下方麥克風說話，或打字跟我聊聊 ✨</div>
+      </div>
+    </section>
+
+    <!-- 下半部：暖陶瓷對話與語音控制區 -->
+    <section class="chat-panel">
+      <div class="messages" id="messages"></div>
+
+      <div class="quick-row">
+        <button type="button" class="quick-chip" data-q="今天還有什麼待辦事項？">📋 今天有什麼待辦？</button>
+        <button type="button" class="quick-chip" data-q="幫我記待辦：">➕ 幫我記待辦</button>
+        <button type="button" class="quick-chip" data-q="剛忙完一件事，給我一點鼓勵吧">✨ 給我一點鼓勵</button>
+        <button type="button" class="quick-chip" data-q="幫我排一下今天做事的優先順序">🎯 排優先順序</button>
+      </div>
+
+      <div class="composer">
+        <button type="button" class="mic-btn" id="mic-btn" title="語音輸入" aria-label="語音輸入">🎙</button>
+        <input id="msg-input" class="msg-input" type="text" placeholder="跟 Nova 說話，或請我記待辦..." maxlength="300" />
+        <button type="button" class="send-btn" id="send-btn">送出</button>
+      </div>
+    </section>
+  </div>
+
+  <!-- 設定抽屜 -->
+  <div class="modal-bg" id="settings-modal" hidden>
+    <div class="drawer">
+      <div class="drawer-head">
+        <h2>3D 秘書與模型設定</h2>
+        <button type="button" class="close-btn" id="close-settings">×</button>
+      </div>
+
+      <div class="field">
+        <label for="cfg-api">Bot GAS Web App 網址（/exec）</label>
+        <input id="cfg-api" type="url" placeholder="https://script.google.com/macros/s/.../exec" />
+      </div>
+
+      <div class="field">
+        <label for="cfg-liff">3D 秘書 LIFF ID</label>
+        <input id="cfg-liff" type="text" placeholder="2013446475-xxxxxxxx" />
+      </div>
+
+      <div class="field">
+        <label for="vrm-file">自訂 3D 模型（支援 VRoid Studio 匯出的 .vrm 檔）</label>
+        <input id="vrm-file" type="file" accept=".vrm" />
+        <div class="field-hint">不選就會使用內建「蘋果鈦藍 × 暖陶瓷」立體 3D 夥伴；若上傳 .vrm 檔會自動啟用 VRM 眨眼、情緒表情與嘴型同步。</div>
+      </div>
+
+      <div class="field">
+        <label for="cfg-vrm-url">或貼上公開 .vrm 模型網址（選填）</label>
+        <input id="cfg-vrm-url" type="url" placeholder="https://.../my-avatar.vrm" />
+      </div>
+
+      <div class="drawer-actions">
+        <button type="button" class="send-btn" id="save-settings-btn" style="height:36px;">儲存設定</button>
+        <button type="button" class="btn-sec" id="reset-model-btn">恢復內建 3D 角色</button>
+        <button type="button" class="btn-sec" id="clear-mem-btn">清空對話記憶</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" hidden></div>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+    import { VRMLoaderPlugin } from '@pixiv/three-vrm';
+
+    // ==================== 1. 設定區（建好 LIFF 後填入即可免手動設定） ====================
+    const DEFAULT_BOT_API_URL = ''; // 貼上你 LINE Bot（Code.gs）部署的 /exec 網址
+    const DEFAULT_LIFF_ID = '2013446475-ivPQKsXc';
+    const DEFAULT_VRM_URL = '';     // （選填）若有自訂 .vrm 網址可填在這裡
+
+    const STORAGE_API_KEY = 'BOBO_BOT_API_URL_V1';
+    const STORAGE_AVATAR_LIFF_KEY = 'BOBO_AVATAR_LIFF_ID_V1';
+    const STORAGE_VRM_URL_KEY = 'BOBO_AVATAR_VRM_URL_V1';
+
+    let botApiUrl = '';
+    let liffId = '';
+    let liffAccessToken = '';
+    let isConnected = false;
+    let voiceEnabled = true;
+
+    // 3D 角色狀態機
+    let currentMood = 'calm'; // calm | happy | thinking | surprised | encourage
+    let isSpeaking = false;
+    let isThinking = false;
+    let mouthOpenTarget = 0;
+    let mouthOpenCurrent = 0;
+    let pointerX = 0;
+    let pointerY = 0;
+
+    // ==================== 2. Three.js + VRM 3D 虛擬人引擎 ====================
+    const canvas = document.getElementById('avatar-canvas');
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.08;
+
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(34, 1, 0.1, 30);
+    camera.position.set(0, 1.38, 2.35);
+    camera.lookAt(0, 1.24, 0);
+
+    // 攝影棚三點打光（暖主光＋冷冰藍輪廓光）
+    scene.add(new THREE.HemisphereLight(0xeef4fc, 0x1e2a3a, 1.1));
+    const keyLight = new THREE.DirectionalLight(0xfff8f0, 1.45);
+    keyLight.position.set(2.2, 3.2, 2.8);
+    scene.add(keyLight);
+    const rimLight = new THREE.DirectionalLight(0x7dd3fc, 1.15);
+    rimLight.position.set(-2.4, 2.2, -1.8);
+    scene.add(rimLight);
+
+    // A. 內建精緻 3D 虛擬伴侶角色（蘋果鈦藍 × 暖陶瓷，免外部模型即開即用！）
+    const builtInRoot = new THREE.Group();
+    scene.add(builtInRoot);
+
+    const ceramicMat = new THREE.MeshStandardMaterial({
+      color: 0xf6f5f2,
+      roughness: 0.34,
+      metalness: 0.05,
+    });
+    const titaniumMat = new THREE.MeshStandardMaterial({
+      color: 0x26384d,
+      roughness: 0.32,
+      metalness: 0.62,
+    });
+    const darkNavyMat = new THREE.MeshStandardMaterial({
+      color: 0x16202e,
+      roughness: 0.4,
+      metalness: 0.45,
+    });
+    const eyeMat = new THREE.MeshStandardMaterial({
+      color: 0x141b26,
+      roughness: 0.12,
+      metalness: 0.1,
+    });
+    const glintMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+    const glowMat = new THREE.MeshStandardMaterial({
+      color: 0x7dd3fc,
+      emissive: 0x38bdf8,
+      emissiveIntensity: 0.85,
+      roughness: 0.2,
+    });
+    const blushMat = new THREE.MeshBasicMaterial({
+      color: 0xfda4af,
+      transparent: true,
+      opacity: 0.0,
+    });
+
+    // 身體與鈦藍立領外套
+    const bodyGroup = new THREE.Group();
+    bodyGroup.position.set(0, 0.72, 0);
+    builtInRoot.add(bodyGroup);
+
+    const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.24, 0.28, 12, 24), titaniumMat);
+    bodyGroup.add(torso);
+
+    const collar = new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.036, 14, 32), ceramicMat);
+    collar.rotation.x = Math.PI / 2;
+    collar.position.set(0, 0.24, 0.01);
+    bodyGroup.add(collar);
+
+    // 胸口 AI 核心光晶
+    const chestGem = new THREE.Mesh(new THREE.OctahedronGeometry(0.052, 0), glowMat);
+    chestGem.position.set(0, 0.07, 0.22);
+    bodyGroup.add(chestGem);
+
+    // 頭部群組（支援點頭、歪頭、凝視跟隨）
+    const headGroup = new THREE.Group();
+    headGroup.position.set(0, 1.32, 0);
+    builtInRoot.add(headGroup);
+
+    // 圓潤立體頭殼
+    const headMesh = new THREE.Mesh(new THREE.SphereGeometry(0.34, 36, 32), ceramicMat);
+    headMesh.scale.set(1.03, 0.96, 0.98);
+    headGroup.add(headMesh);
+
+    // 鈦金屬科技耳罩／髮飾流線頭帶
+    const headband = new THREE.Mesh(new THREE.TorusGeometry(0.345, 0.032, 14, 48, Math.PI * 1.06), titaniumMat);
+    headband.rotation.z = -Math.PI * 0.03;
+    headband.position.set(0, 0.02, -0.01);
+    headGroup.add(headband);
+
+    [-0.355, 0.355].forEach((x) => {
+      const earCup = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.085, 0.055, 24), titaniumMat);
+      earCup.rotation.z = Math.PI / 2;
+      earCup.position.set(x, 0.0, 0.0);
+      headGroup.add(earCup);
+
+      const earRing = new THREE.Mesh(new THREE.TorusGeometry(0.058, 0.009, 10, 24), glowMat);
+      earRing.rotation.y = Math.PI / 2;
+      earRing.position.set(x + (x > 0 ? 0.028 : -0.028), 0, 0);
+      headGroup.add(earRing);
+    });
+
+    // 臉部顯示前板（微弧暖陶瓷＋靈動雙眼＋眉毛＋嘴巴）
+    const faceGroup = new THREE.Group();
+    faceGroup.position.set(0, -0.01, 0.315);
+    headGroup.add(faceGroup);
+
+    // 雙眼群組（獨立縮放 Y 軸達成自然眨眼！）
+    function makeEye(xPos) {
+      const g = new THREE.Group();
+      g.position.set(xPos, 0.04, 0);
+      const iris = new THREE.Mesh(new THREE.SphereGeometry(0.052, 20, 20), eyeMat);
+      iris.scale.set(0.92, 1.15, 0.42);
+      g.add(iris);
+
+      const hl1 = new THREE.Mesh(new THREE.SphereGeometry(0.017, 12, 12), glintMat);
+      hl1.position.set(-0.014, 0.02, 0.02);
+      g.add(hl1);
+
+      const hl2 = new THREE.Mesh(new THREE.SphereGeometry(0.008, 10, 10), glowMat);
+      hl2.position.set(0.015, -0.018, 0.02);
+      g.add(hl2);
+
+      faceGroup.add(g);
+      return g;
+    }
+    const leftEye = makeEye(-0.115);
+    const rightEye = makeEye(0.115);
+
+    // 雙眉（依情緒傾斜與高低變化）
+    const browGeo = new THREE.CapsuleGeometry(0.011, 0.068, 6, 12);
+    const leftBrow = new THREE.Mesh(browGeo, darkNavyMat);
+    leftBrow.rotation.z = Math.PI / 2;
+    leftBrow.position.set(-0.115, 0.135, 0.01);
+    faceGroup.add(leftBrow);
+
+    const rightBrow = new THREE.Mesh(browGeo, darkNavyMat);
+    rightBrow.rotation.z = Math.PI / 2;
+    rightBrow.position.set(0.115, 0.135, 0.01);
+    faceGroup.add(rightBrow);
+
+    // 腮紅（開心／鼓勵時浮現）
+    [-0.175, 0.175].forEach((x) => {
+      const b = new THREE.Mesh(new THREE.CircleGeometry(0.036, 16), blushMat);
+      b.position.set(x, -0.03, 0.002);
+      faceGroup.add(b);
+    });
+
+    // 嘴巴（實時 Lip-Sync 開合＋微笑弧度）
+    const mouthGroup = new THREE.Group();
+    mouthGroup.position.set(0, -0.082, 0.015);
+    faceGroup.add(mouthGroup);
+
+    const mouthMesh = new THREE.Mesh(
+      new THREE.CapsuleGeometry(0.018, 0.055, 8, 16),
+      new THREE.MeshStandardMaterial({ color: 0x26384d, roughness: 0.3 })
+    );
+    mouthMesh.rotation.z = Math.PI / 2;
+    mouthGroup.add(mouthMesh);
+
+    // 懸浮 AI 四芒星光環（呼應你的 B 字頭貼星芒！）
+    const sparkGroup = new THREE.Group();
+    sparkGroup.position.set(0.42, 1.66, 0.08);
+    builtInRoot.add(sparkGroup);
+
+    const sparkMesh = new THREE.Mesh(new THREE.OctahedronGeometry(0.062, 0), glowMat);
+    sparkMesh.scale.set(0.65, 1.35, 0.65);
+    sparkGroup.add(sparkMesh);
+
+    // B. 自訂 VRM 模型容器（支援 @pixiv/three-vrm）
+    let activeVrm = null;
+    const gltfLoader = new GLTFLoader();
+    gltfLoader.register((parser) => new VRMLoaderPlugin(parser));
+
+    async function loadVrmFromUrl(url) {
+      try {
+        setStageStatus('正在載入 3D VRM 模型...');
+        const gltf = await gltfLoader.loadAsync(url);
+        const vrm = gltf.userData.vrm;
+        if (!vrm) throw new Error('檔案中找不到有效 VRM 資料');
+
+        if (activeVrm) {
+          scene.remove(activeVrm.scene);
+        }
+        activeVrm = vrm;
+        vrm.scene.rotation.y = Math.PI; // 面向鏡頭
+        scene.add(vrm.scene);
+        builtInRoot.visible = false;
+
+        // 自動對準頭部構圖
+        const headBone = vrm.humanoid && vrm.humanoid.getNormalizedBoneNode('head');
+        const headY = headBone ? headBone.getWorldPosition(new THREE.Vector3()).y : 1.42;
+        camera.position.set(0, headY + 0.04, 1.15);
+        camera.lookAt(0, headY - 0.06, 0);
+
+        setStageStatus('自訂 3D VRM 角色已就緒 ✨');
+        showToast('已載入自訂 VRM 角色');
+      } catch (err) {
+        console.error('[VRM Load Error]', err);
+        showToast('VRM 載入失敗：' + (err.message || err));
+        resetToBuiltInModel();
+      }
+    }
+
+    function resetToBuiltInModel() {
+      if (activeVrm) {
+        scene.remove(activeVrm.scene);
+        activeVrm = null;
+      }
+      builtInRoot.visible = true;
+      camera.position.set(0, 1.38, 2.35);
+      camera.lookAt(0, 1.24, 0);
+      localStorage.removeItem(STORAGE_VRM_URL_KEY);
+      document.getElementById('cfg-vrm-url').value = '';
+    }
+
+    // 響應式畫布尺寸
+    function resizeStage() {
+      const wrap = canvas.parentElement;
+      const w = wrap.clientWidth || 360;
+      const h = wrap.clientHeight || 300;
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+      renderer.setSize(w, h, false);
+    }
+    window.addEventListener('resize', resizeStage);
+    resizeStage();
+
+    // 指標／觸控眼神跟隨
+    canvas.addEventListener('pointermove', (e) => {
+      const r = canvas.getBoundingClientRect();
+      pointerX = ((e.clientX - r.left) / r.width) * 2 - 1;
+      pointerY = -(((e.clientY - r.top) / r.height) * 2 - 1);
+    });
+    canvas.addEventListener('pointerleave', () => {
+      pointerX = 0;
+      pointerY = 0;
+    });
+
+    // 自然眨眼計時器
+    let nextBlinkTime = 2.2;
+    let blinkProgress = 0;
+    let isBlinking = false;
+    const clock = new THREE.Clock();
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = Math.min(clock.getDelta(), 0.05);
+      const t = clock.elapsedTime;
+
+      // 1. 眨眼控制
+      if (!isBlinking && t >= nextBlinkTime) {
+        isBlinking = true;
+        blinkProgress = 0;
+      }
+      let blinkWeight = 0;
+      if (isBlinking) {
+        blinkProgress += dt * 7.5;
+        blinkWeight = Math.sin(Math.min(blinkProgress, Math.PI));
+        if (blinkProgress >= Math.PI) {
+          isBlinking = false;
+          nextBlinkTime = t + 2.4 + Math.random() * 3.2;
+        }
+      }
+
+      // 2. 嘴型同步（Lip-Sync）
+      if (isSpeaking) {
+        mouthOpenTarget = 0.25 + Math.abs(Math.sin(t * 14.5) * Math.cos(t * 7.3)) * 0.75;
+      } else {
+        mouthOpenTarget = 0;
+      }
+      mouthOpenCurrent += (mouthOpenTarget - mouthOpenCurrent) * Math.min(1, dt * 16);
+
+      // 3. 更新 VRM 或內建 3D 角色
+      if (activeVrm) {
+        activeVrm.update(dt);
+        if (activeVrm.expressionManager) {
+          activeVrm.expressionManager.setValue('blink', blinkWeight);
+          activeVrm.expressionManager.setValue('aa', mouthOpenCurrent * 0.85);
+          activeVrm.expressionManager.setValue('ih', mouthOpenCurrent * 0.25);
+          activeVrm.expressionManager.setValue('happy', currentMood === 'happy' || currentMood === 'encourage' ? 0.75 : 0);
+          activeVrm.expressionManager.setValue('surprised', currentMood === 'surprised' ? 0.7 : 0);
+          activeVrm.expressionManager.setValue('relaxed', currentMood === 'calm' ? 0.35 : 0);
+        }
+        const neck = activeVrm.humanoid && activeVrm.humanoid.getNormalizedBoneNode('neck');
+        if (neck) {
+          const targetY = pointerX * 0.18 + (isThinking ? 0.12 : 0);
+          const targetX = -pointerY * 0.1 + Math.sin(t * 1.4) * 0.03 + (isSpeaking ? Math.sin(t * 5) * 0.03 : 0);
+          neck.rotation.y += (targetY - neck.rotation.y) * dt * 5;
+          neck.rotation.x += (targetX - neck.rotation.x) * dt * 5;
+        }
+      } else {
+        // 內建 3D 角色自然呼吸＋頭部互動＋情緒眉眼＋嘴型開合
+        const breath = Math.sin(t * 2.1) * 0.018;
+        const happyHop = currentMood === 'happy' || currentMood === 'encourage' ? Math.abs(Math.sin(t * 4.5)) * 0.025 : 0;
+        builtInRoot.position.y = breath + happyHop;
+
+        const targetRotY = pointerX * 0.26 + Math.sin(t * 0.7) * 0.05;
+        const targetRotX = -pointerY * 0.14 + (isSpeaking ? Math.sin(t * 6.5) * 0.04 : 0);
+        const targetRotZ = isThinking ? -0.14 : currentMood === 'happy' ? Math.sin(t * 2.4) * 0.06 : 0;
+        headGroup.rotation.y += (targetRotY - headGroup.rotation.y) * dt * 6;
+        headGroup.rotation.x += (targetRotX - headGroup.rotation.x) * dt * 6;
+        headGroup.rotation.z += (targetRotZ - headGroup.rotation.z) * dt * 6;
+
+        // 眨眼＋情緒眼型
+        const eyeScaleY = Math.max(0.08, 1 - blinkWeight * 0.92) * (currentMood === 'surprised' ? 1.18 : 1);
+        leftEye.scale.y = eyeScaleY;
+        rightEye.scale.y = eyeScaleY;
+
+        // 情緒眉型
+        const browY = currentMood === 'surprised' ? 0.16 : isThinking ? 0.14 : 0.135;
+        leftBrow.position.y += (browY - leftBrow.position.y) * dt * 8;
+        rightBrow.position.y += ((isThinking ? 0.155 : browY) - rightBrow.position.y) * dt * 8;
+        leftBrow.rotation.z = Math.PI / 2 + (currentMood === 'happy' ? 0.12 : isThinking ? -0.15 : 0);
+        rightBrow.rotation.z = Math.PI / 2 + (currentMood === 'happy' ? -0.12 : isThinking ? 0.18 : 0);
+
+        // 腮紅透明度
+        const targetBlush = currentMood === 'happy' || currentMood === 'encourage' ? 0.45 : 0.08;
+        blushMat.opacity += (targetBlush - blushMat.opacity) * dt * 5;
+
+        // 嘴型同步開合
+        mouthMesh.scale.set(
+          1 + mouthOpenCurrent * 1.9,
+          1 - mouthOpenCurrent * 0.25,
+          1
+        );
+
+        // 胸口光晶與懸浮星芒動態
+        sparkGroup.position.y = 1.64 + Math.sin(t * 2.8) * 0.04;
+        sparkMesh.rotation.y = t * (isThinking ? 3.5 : 1.1);
+        chestGem.rotation.y = -t * 1.2;
+        glowMat.emissiveIntensity = isThinking ? 1.2 + Math.sin(t * 8) * 0.5 : isSpeaking ? 1.0 + mouthOpenCurrent * 0.6 : 0.75;
+      }
+
+      renderer.render(scene, camera);
+    }
+    animate();
+
+    // ==================== 3. 語音朗讀（TTS）與語音辨識（STT） ====================
+
+    function speakText(text) {
+      if (!voiceEnabled || !('speechSynthesis' in window) || !text) {
+        // 即使靜音，仍模擬短暫嘴型動畫讓角色看起來有在講話
+        isSpeaking = true;
+        updateLiveDot();
+        setTimeout(() => {
+          isSpeaking = false;
+          updateLiveDot();
+        }, Math.min(3500, Math.max(1000, text.length * 70)));
+        return;
+      }
+
+      try {
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(text);
+        utter.lang = 'zh-TW';
+        utter.rate = 1.06;
+        utter.pitch = 1.05;
+
+        const voices = window.speechSynthesis.getVoices();
+        const zhVoice =
+          voices.find((v) => /zh-TW/i.test(v.lang) && /Mei-Jia|HsiaoChen|Google/i.test(v.name)) ||
+          voices.find((v) => /zh-TW/i.test(v.lang)) ||
+          voices.find((v) => /^zh/i.test(v.lang));
+        if (zhVoice) utter.voice = zhVoice;
+
+        utter.onstart = () => {
+          isSpeaking = true;
+          updateLiveDot();
+        };
+        utter.onend = () => {
+          isSpeaking = false;
+          updateLiveDot();
+        };
+        utter.onerror = () => {
+          isSpeaking = false;
+          updateLiveDot();
+        };
+        window.speechSynthesis.speak(utter);
+      } catch (_) {
+        isSpeaking = false;
+        updateLiveDot();
+      }
+    }
+
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    let recognition = null;
+    let isListening = false;
+    const micBtn = document.getElementById('mic-btn');
+
+    if (SpeechRecognition) {
+      recognition = new SpeechRecognition();
+      recognition.lang = 'zh-TW';
+      recognition.interimResults = false;
+      recognition.maxAlternatives = 1;
+
+      recognition.onstart = () => {
+        isListening = true;
+        micBtn.classList.add('is-listening');
+        setStageStatus('正在聽你說話...');
+      };
+      recognition.onend = () => {
+        isListening = false;
+        micBtn.classList.remove('is-listening');
+        if (!isThinking) setStageStatus('點麥克風說話，或打字跟我聊聊 ✨');
+      };
+      recognition.onresult = (e) => {
+        const spoken = e.results && e.results[0] && e.results[0][0] ? e.results[0][0].transcript : '';
+        if (spoken.trim()) {
+          document.getElementById('msg-input').value = spoken.trim();
+          sendMessage();
+        }
+      };
+      recognition.onerror = () => {
+        isListening = false;
+        micBtn.classList.remove('is-listening');
+        showToast('語音辨識未成功，可直接改用打字');
+      };
+    }
+
+    micBtn.addEventListener('click', () => {
+      if (!recognition) {
+        showToast('此瀏覽器不支援語音輸入，請直接打字');
+        return;
+      }
+      if (isListening) {
+        recognition.stop();
+      } else {
+        try {
+          if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+          recognition.start();
+        } catch (_) {
+          showToast('無法開啟麥克風權限');
+        }
+      }
+    });
+
+    // ==================== 4. 對話介面與 GAS API 通訊 ====================
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.hidden = false;
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => { el.hidden = true; }, 2200);
+    }
+
+    function setStageStatus(msg) {
+      document.getElementById('stage-status').textContent = msg;
+    }
+
+    function updateLiveDot() {
+      const dot = document.getElementById('live-dot');
+      dot.classList.toggle('is-thinking', isThinking);
+      dot.classList.toggle('is-speaking', isSpeaking);
+    }
+
+    function appendMessage(role, text, todoBadgeText) {
+      const list = document.getElementById('messages');
+      const row = document.createElement('div');
+      row.className = `bubble-row is-${role}`;
+
+      const bubble = document.createElement('div');
+      bubble.className = 'bubble';
+      bubble.textContent = text;
+      row.appendChild(bubble);
+
+      if (todoBadgeText) {
+        const chip = document.createElement('div');
+        chip.className = 'todo-chip';
+        chip.textContent = todoBadgeText;
+        row.appendChild(chip);
+      }
+
+      list.appendChild(row);
+      list.scrollTop = list.scrollHeight;
+    }
+
+    function updateTodoBadge(count) {
+      const el = document.getElementById('todo-badge');
+      el.textContent = typeof count === 'number' && count > 0 ? `待辦 ${count}` : '待辦';
+    }
+
+    async function callApi(appAction, extra) {
+      const res = await fetch(botApiUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({
+          appAction: appAction,
+          accessToken: liffAccessToken,
+          ...(extra || {}),
+        }),
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      if (!data || !data.ok) {
+        const err = new Error((data && data.error) || '請求失敗');
+        err.detectedUserId = data && data.detectedUserId;
+        throw err;
+      }
+      return data;
+    }
+
+    async function sendMessage() {
+      const input = document.getElementById('msg-input');
+      const text = input.value.trim();
+      if (!text || isThinking) return;
+
+      input.value = '';
+      appendMessage('user', text);
+
+      if (!isConnected) {
+        currentMood = 'happy';
+        const demoReply = '目前是 3D 預覽模式喔！點右上角 ⚙ 填入 Bot GAS 網址與 LIFF ID，我就能連線 Gemini 陪你聊天並幫你記待辦！';
+        appendMessage('assistant', demoReply);
+        speakText(demoReply);
+        return;
+      }
+
+      isThinking = true;
+      currentMood = 'thinking';
+      updateLiveDot();
+      setStageStatus('Nova 正在思考...');
+      document.getElementById('send-btn').disabled = true;
+
+      try {
+        const res = await callApi('avatar_chat', { message: text });
+        currentMood = res.mood || 'calm';
+        let badge = '';
+        if (res.todoActionResult) {
+          if (res.todoActionResult.type === 'added') {
+            badge = `✓ 已加入待辦：${res.todoActionResult.item.text}`;
+          } else if (res.todoActionResult.type === 'completed') {
+            badge = `✓ 已完成待辦：${res.todoActionResult.item.text}`;
+          }
+        }
+        appendMessage('assistant', res.reply, badge);
+        updateTodoBadge(res.pendingTodoCount);
+        setStageStatus('回覆完成 ✨');
+        speakText(res.reply);
+      } catch (err) {
+        currentMood = 'surprised';
+        appendMessage('assistant', `剛剛連線出了一點狀況：${err.message}`);
+        setStageStatus('連線異常');
+      } finally {
+        isThinking = false;
+        updateLiveDot();
+        document.getElementById('send-btn').disabled = false;
+      }
+    }
+
+    function resolveConfig() {
+      const params = new URLSearchParams(window.location.search);
+      const qApi = (params.get('api') || '').trim();
+      const qLiff = (params.get('liffId') || '').trim();
+      if (qApi) localStorage.setItem(STORAGE_API_KEY, qApi);
+      if (qLiff) localStorage.setItem(STORAGE_AVATAR_LIFF_KEY, qLiff);
+
+      botApiUrl = qApi || DEFAULT_BOT_API_URL || localStorage.getItem(STORAGE_API_KEY) || '';
+      liffId = qLiff || DEFAULT_LIFF_ID || localStorage.getItem(STORAGE_AVATAR_LIFF_KEY) || '';
+      const vrmUrl = DEFAULT_VRM_URL || localStorage.getItem(STORAGE_VRM_URL_KEY) || '';
+
+      document.getElementById('cfg-api').value = botApiUrl;
+      document.getElementById('cfg-liff').value = liffId;
+      document.getElementById('cfg-vrm-url').value = vrmUrl;
+
+      if (vrmUrl) {
+        loadVrmFromUrl(vrmUrl);
+      }
+    }
+
+    async function boot() {
+      resolveConfig();
+      const msgList = document.getElementById('messages');
+      msgList.textContent = '';
+
+      if (!botApiUrl || !liffId) {
+        isConnected = false;
+        setStageStatus('3D 預覽模式（點右上角 ⚙ 綁定 GAS 網址與 LIFF ID）');
+        appendMessage(
+          'assistant',
+          '嗨！我是你的 3D 語音秘書 Nova ✨ 你可以滑動看我的視線跟隨，點右上角 ⚙ 填入 GAS 網址與 LIFF ID 就能正式連線陪聊＋幫你記待辦！'
+        );
+        return;
+      }
+
+      setStageStatus('正在驗證 LINE 身分...');
+      try {
+        await liff.init({ liffId: liffId });
+        if (!liff.isLoggedIn()) {
+          liff.login();
+          return;
+        }
+        liffAccessToken = liff.getAccessToken() || '';
+        const initRes = await callApi('avatar_init');
+        isConnected = true;
+
+        const name = initRes.assistantName || 'Nova';
+        document.getElementById('assistant-name').textContent = `${name} · 3D 秘書`;
+        updateTodoBadge(initRes.pendingTodoCount);
+
+        const hist = initRes.history || [];
+        if (hist.length > 0) {
+          hist.forEach((h) => appendMessage(h.role === 'user' ? 'user' : 'assistant', h.text));
+        } else {
+          const greeting =
+            initRes.pendingTodoCount > 0
+              ? `嗨！我是 ${name}，你目前還有 ${initRes.pendingTodoCount} 件待辦未完成，想先聊聊天還是幫你整理待辦？`
+              : `嗨！我是你的 3D 語音秘書 ${name}，今天過得還好嗎？點麥克風就能直接跟我說話喔！`;
+          appendMessage('assistant', greeting);
+        }
+        currentMood = 'happy';
+        setStageStatus('已連線 ✨ 點麥克風或輸入文字跟我聊聊');
+      } catch (err) {
+        isConnected = false;
+        let msg = err && err.message ? err.message : String(err);
+        if (err && err.detectedUserId) {
+          msg += `\n偵測到的 LIFF userId：${err.detectedUserId}`;
+        }
+        setStageStatus('驗證失敗');
+        appendMessage('assistant', `無法連線：${msg}`);
+      }
+    }
+
+    // ==================== 5. UI 互動綁定 ====================
+    document.getElementById('send-btn').addEventListener('click', sendMessage);
+    document.getElementById('msg-input').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') sendMessage();
+    });
+
+    document.querySelectorAll('.quick-chip').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const q = btn.dataset.q || '';
+        const input = document.getElementById('msg-input');
+        if (q.endsWith('：')) {
+          input.value = q;
+          input.focus();
+        } else {
+          input.value = q;
+          sendMessage();
+        }
+      });
+    });
+
+    document.getElementById('voice-toggle').addEventListener('click', (e) => {
+      voiceEnabled = !voiceEnabled;
+      e.currentTarget.textContent = voiceEnabled ? '🔊' : '🔇';
+      e.currentTarget.classList.toggle('is-muted', !voiceEnabled);
+      if (!voiceEnabled && 'speechSynthesis' in window) window.speechSynthesis.cancel();
+      showToast(voiceEnabled ? '已開啟語音朗讀' : '已靜音');
+    });
+
+    const settingsModal = document.getElementById('settings-modal');
+    document.getElementById('settings-btn').addEventListener('click', () => { settingsModal.hidden = false; });
+    document.getElementById('close-settings').addEventListener('click', () => { settingsModal.hidden = true; });
+    settingsModal.addEventListener('click', (e) => { if (e.target === settingsModal) settingsModal.hidden = true; });
+
+    document.getElementById('vrm-file').addEventListener('change', (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const blobUrl = URL.createObjectURL(file);
+      settingsModal.hidden = true;
+      loadVrmFromUrl(blobUrl);
+    });
+
+    document.getElementById('save-settings-btn').addEventListener('click', () => {
+      const a = document.getElementById('cfg-api').value.trim();
+      const l = document.getElementById('cfg-liff').value.trim();
+      const v = document.getElementById('cfg-vrm-url').value.trim();
+      if (a) localStorage.setItem(STORAGE_API_KEY, a);
+      if (l) localStorage.setItem(STORAGE_AVATAR_LIFF_KEY, l);
+      if (v) localStorage.setItem(STORAGE_VRM_URL_KEY, v);
+      else localStorage.removeItem(STORAGE_VRM_URL_KEY);
+      settingsModal.hidden = true;
+      boot();
+    });
+
+    document.getElementById('reset-model-btn').addEventListener('click', () => {
+      resetToBuiltInModel();
+      settingsModal.hidden = true;
+      showToast('已切換回內建 3D 角色');
+    });
+
+    document.getElementById('clear-mem-btn').addEventListener('click', async () => {
+      if (isConnected) {
+        try {
+          await callApi('avatar_clear');
+        } catch (err) {
+          showToast(err.message);
+          return;
+        }
+      }
+      document.getElementById('messages').textContent = '';
+      appendMessage('assistant', '記憶已清空！我們從頭開始聊吧 ✨');
+      settingsModal.hidden = true;
+      showToast('已清空對話記憶');
+    });
+
+    boot();
+  </script>
+</body>
+</html>
