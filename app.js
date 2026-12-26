@@ -1,5 +1,5 @@
 /**
- * 個人簡歷前端主程式（串接 Google Apps Script + Google Sheets）
+ * 個人簡歷前端主程式（首頁 Landing ＋ 關於我 Resume 雙視圖，由 Google Sheets 即時驅動）
  *
  * 請把下方 RESUME_API_URL 換成你在 Google Apps Script 部署後的 /exec 網址！
  * 留空時會自動顯示內建範例資料方便預覽版面。
@@ -7,6 +7,7 @@
 const RESUME_API_URL = 'https://script.google.com/macros/s/AKfycbz411oqz1YWHjsz6zAvdxrIL2yXN-QQBgIZ1CWD9JSxqP6hJz8nXm3zW3-S6Mo59gb2/exec';
 
 const LOCAL_CACHE_KEY = 'RESUME_SITE_CACHE_V1';
+const ABOUT_ANCHORS = new Set(['about', 'experience', 'skills', 'credentials', 'projects']);
 
 const DEMO_DATA = {
   ok: true,
@@ -41,43 +42,24 @@ const DEMO_DATA = {
       ],
       tags: ['TypeScript', 'React', 'Node.js', 'Google Cloud'],
     },
-    {
-      company: '創新數位工作室',
-      role: '軟體工程師',
-      period: '2020.07 - 2023.03',
-      location: '台北',
-      highlights: [
-        '開發多套客戶端 Web App 與 LINE 官方帳號整合服務',
-        '規劃 API 架構與資料庫效能優化，支援高峰期同時萬人線上操作',
-      ],
-      tags: ['JavaScript', 'Python', 'REST API', 'LINE Messaging API'],
-    },
   ],
   skills: [
     { category: '程式語言', items: ['JavaScript', 'TypeScript', 'Python', 'SQL'], level: '主力開發' },
-    { category: '前端開發', items: ['HTML5', 'CSS3', 'React', 'Next.js', 'Tailwind CSS'], level: '熟悉實戰' },
-    { category: '後端與自動化', items: ['Node.js', 'Google Apps Script', 'LINE Messaging API', 'REST API'], level: '核心專長' },
-    { category: '雲端與工具', items: ['Git', 'GitHub Pages', 'Vercel', 'Google Workspace', 'Docker'], level: '日常使用' },
+    { category: '後端與自動化', items: ['Node.js', 'Google Apps Script', 'LINE Messaging API'], level: '核心專長' },
   ],
   credentials: [
     { type: '學歷', org: '國立範例大學', title: '資訊工程學系 學士', period: '2016 - 2020', note: '專題競賽優等' },
-    { type: '證照', org: 'Google Cloud', title: 'Associate Cloud Engineer', period: '2024', note: '' },
-    { type: '證照', org: 'ETS', title: 'TOEIC 金色證書（895 分）', period: '2023', note: '' },
   ],
-  projects: [
-    {
-      name: 'LINE 私人媒體收藏與 OCR 系統',
-      meta: '獨立開發・2026',
-      description: '打造模組化 LINE Bot，整合 X 媒體高清下載、圖片與 PDF 免費 OCR、Google 試算表索引、防重複與每日健康巡檢。',
-      tags: ['LINE Messaging API', 'Google Apps Script', 'Flex Message', 'Drive OCR'],
-      url: '',
-    },
-  ],
+  projects: [],
 };
 
-// ==================== 主題切換與初始化 ====================
+let currentView = 'home';
+let isDataReady = false;
 
-function initTheme() {
+// ==================== 互動與視圖路由（首頁 <-> 關於我） ====================
+
+function initUI() {
+  // 主題切換
   const saved = localStorage.getItem('resume_theme');
   if (saved === 'light' || saved === 'dark') {
     document.documentElement.setAttribute('data-theme', saved);
@@ -92,12 +74,139 @@ function initTheme() {
     localStorage.setItem('resume_theme', next);
   });
 
+  // 列印 / 匯出 PDF
   document.getElementById('print-btn').addEventListener('click', () => {
     window.print();
   });
+
+  // 視圖切換按鈕
+  document.getElementById('tab-home').addEventListener('click', () => navigateTo('home'));
+  document.getElementById('tab-about').addEventListener('click', () => navigateTo('about'));
+  document.getElementById('enter-about-btn').addEventListener('click', () => navigateTo('about'));
+  document.getElementById('back-home-btn').addEventListener('click', () => navigateTo('home'));
+  document.getElementById('nav-brand').addEventListener('click', (e) => {
+    e.preventDefault();
+    navigateTo('home');
+  });
+
+  // 聯絡方式彈窗
+  const modal = document.getElementById('contact-modal');
+  const openModal = () => { modal.hidden = false; };
+  const closeModal = () => { modal.hidden = true; };
+
+  document.getElementById('open-contact-btn').addEventListener('click', openModal);
+  document.getElementById('close-modal-btn').addEventListener('click', closeModal);
+  modal.addEventListener('click', (e) => {
+    if (e.target === modal) closeModal();
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && !modal.hidden) closeModal();
+  });
+
+  // 瀏覽器上一頁 / 下一頁 Hash 路由
+  window.addEventListener('hashchange', syncViewFromHash);
+
+  // 桌機版滑鼠聚光燈效果
+  initSpotlightEffects();
 }
 
-// ==================== 資料讀取（含秒開快取＋背景即時更新） ====================
+function navigateTo(view, sectionId) {
+  const targetHash = sectionId ? `#${sectionId}` : view === 'about' ? '#about' : '#home';
+  if (window.location.hash !== targetHash) {
+    window.location.hash = targetHash;
+  } else {
+    applyView(view, sectionId);
+  }
+}
+
+function syncViewFromHash() {
+  const hash = (window.location.hash || '').replace(/^#/, '');
+  if (ABOUT_ANCHORS.has(hash)) {
+    applyView('about', hash === 'about' ? '' : hash);
+  } else {
+    applyView('home', '');
+  }
+}
+
+function applyView(view, sectionId) {
+  currentView = view;
+  document.getElementById('tab-home').classList.toggle('is-active', view === 'home');
+  document.getElementById('tab-about').classList.toggle('is-active', view === 'about');
+
+  if (!isDataReady) return;
+
+  const homeEl = document.getElementById('home-view');
+  const aboutEl = document.getElementById('about-view');
+
+  if (view === 'about') {
+    homeEl.hidden = true;
+    aboutEl.hidden = false;
+    triggerReveals();
+    if (sectionId) {
+      const target = document.getElementById(sectionId);
+      if (target) {
+        target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        return;
+      }
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  } else {
+    aboutEl.hidden = true;
+    homeEl.hidden = false;
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+}
+
+function initSpotlightEffects() {
+  if (!window.matchMedia || !window.matchMedia('(pointer: fine)').matches) return;
+
+  const cursorGlow = document.getElementById('cursor-glow');
+  let glowVisible = false;
+
+  document.addEventListener('mousemove', (e) => {
+    if (!glowVisible) {
+      cursorGlow.style.opacity = '1';
+      glowVisible = true;
+    }
+    cursorGlow.style.left = `${e.clientX}px`;
+    cursorGlow.style.top = `${e.clientY}px`;
+
+    const card = e.target.closest && e.target.closest('.spotlight-card');
+    if (card) {
+      const rect = card.getBoundingClientRect();
+      card.style.setProperty('--mx', `${e.clientX - rect.left}px`);
+      card.style.setProperty('--my', `${e.clientY - rect.top}px`);
+    }
+  });
+}
+
+function triggerReveals() {
+  const els = document.querySelectorAll('#about-view .reveal');
+  if (!('IntersectionObserver' in window)) {
+    els.forEach((el) => el.classList.add('is-visible'));
+    return;
+  }
+
+  const observer = new IntersectionObserver(
+    (entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('is-visible');
+          observer.unobserve(entry.target);
+        }
+      });
+    },
+    { threshold: 0.08 }
+  );
+
+  els.forEach((el) => {
+    if (!el.classList.contains('is-visible')) {
+      observer.observe(el);
+    }
+  });
+}
+
+// ==================== 資料讀取（0ms 秒開快取＋背景即時更新） ====================
 
 async function loadResume() {
   const apiUrl = (RESUME_API_URL || '').trim();
@@ -113,7 +222,6 @@ async function loadResume() {
   const params = new URLSearchParams(window.location.search);
   const forceRefresh = params.get('refresh') === '1';
 
-  // 先讀 localStorage 快取讓回訪者 0ms 秒開，同時背景向試算表拉最新資料
   let renderedFromCache = false;
   if (!forceRefresh) {
     try {
@@ -135,11 +243,8 @@ async function loadResume() {
       ? `${apiUrl}${apiUrl.includes('?') ? '&' : '?'}refresh=1`
       : apiUrl;
 
-    // 注意：不帶自訂 HTTP Header，避免觸發瀏覽器 CORS preflight (OPTIONS)
     const response = await fetch(requestUrl);
-    if (!response.ok) {
-      throw new Error(`HTTP ${response.status}`);
-    }
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
     const data = await response.json();
     if (!data || data.ok === false) {
       throw new Error((data && data.error) || '回傳資料格式異常');
@@ -158,45 +263,65 @@ async function loadResume() {
   }
 }
 
-// ==================== 畫面渲染（全程 DOM textContent 防 XSS） ====================
+// ==================== 畫面渲染（首頁 + 關於我） ====================
 
 function renderResume(data) {
   const p = data.profile || {};
   const displayName = p.name || p.englishName || '個人簡歷';
+  const contacts = data.contacts || [];
+  const experiences = data.experiences || [];
+  const skills = data.skills || [];
+  const credentials = data.credentials || [];
+  const projects = data.projects || [];
 
   document.title = p.title ? `${displayName} — ${p.title}` : `${displayName} | 個人簡歷`;
   document.getElementById('nav-name').textContent = displayName;
+
+  // 1. 渲染首頁 Landing Hero
+  document.getElementById('home-en-label').textContent = p.englishName ? `HELLO, I'M ${p.englishName}` : 'WELCOME TO MY SPACE';
+  document.getElementById('home-name').textContent = displayName;
+  document.getElementById('home-role').textContent = p.title || '';
+  document.getElementById('home-tagline').textContent = p.tagline || p.summary || '';
+
+  bindAvatar(
+    document.getElementById('home-avatar-img'),
+    document.getElementById('home-avatar-fallback'),
+    p
+  );
+
+  const homeStatus = document.getElementById('home-status');
+  if (p.status) {
+    document.getElementById('home-status-text').textContent = p.status;
+    homeStatus.hidden = false;
+  } else {
+    homeStatus.hidden = true;
+  }
+
+  const homeLoc = document.getElementById('home-location');
+  if (p.location) {
+    homeLoc.textContent = `📍 ${p.location}`;
+    homeLoc.hidden = false;
+  } else {
+    homeLoc.hidden = true;
+  }
+
+  // 首頁自動亮點數據列
+  renderHomeStats(experiences, skills, credentials, projects);
+  renderContactsInto(document.getElementById('home-socials'), contacts);
+  renderModalContacts(contacts);
+
+  // 2. 渲染「關於我」完整簡歷頁
   document.getElementById('profile-name').textContent = p.name || '';
   document.getElementById('profile-en').textContent = p.englishName || '';
   document.getElementById('profile-title').textContent = p.title || '';
   document.getElementById('profile-tagline').textContent = p.tagline || '';
 
-  // 頭像（自動支援 Google Drive 分享連結轉換、一般圖片網址、或相對路徑如 ./avatar.jpg）
-  const avatarImg = document.getElementById('avatar-img');
-  const avatarFallback = document.getElementById('avatar-fallback');
-  const resolvedAvatar = resolveAvatarUrl(p.avatarUrl);
-  if (resolvedAvatar) {
-    avatarImg.onerror = () => {
-      // 若 Drive thumbnail 失敗，自動嘗試 lh3 備援；再失敗則優雅退回首字頭像
-      const driveId = extractGoogleDriveFileId(p.avatarUrl);
-      const fallbackDriveUrl = driveId ? `https://lh3.googleusercontent.com/d/${driveId}=w800` : '';
-      if (fallbackDriveUrl && avatarImg.src !== fallbackDriveUrl) {
-        avatarImg.src = fallbackDriveUrl;
-        return;
-      }
-      avatarImg.hidden = true;
-      avatarFallback.hidden = false;
-    };
-    avatarImg.src = resolvedAvatar;
-    avatarImg.hidden = false;
-    avatarFallback.hidden = true;
-  } else {
-    avatarImg.hidden = true;
-    avatarFallback.hidden = false;
-    avatarFallback.textContent = (p.englishName || p.name || 'R').slice(0, 1).toUpperCase();
-  }
+  bindAvatar(
+    document.getElementById('avatar-img'),
+    document.getElementById('avatar-fallback'),
+    p
+  );
 
-  // 狀態與地點
   const statusEl = document.getElementById('profile-status');
   if (p.status) {
     document.getElementById('profile-status-text').textContent = p.status;
@@ -213,7 +338,6 @@ function renderResume(data) {
     locEl.hidden = true;
   }
 
-  // 自我介紹
   const summaryEl = document.getElementById('profile-summary');
   if (p.summary) {
     summaryEl.textContent = p.summary;
@@ -222,27 +346,74 @@ function renderResume(data) {
     summaryEl.hidden = true;
   }
 
-  // 聯絡方式
-  renderContacts(data.contacts || []);
-  // 工作經歷
-  renderExperiences(data.experiences || []);
-  // 技能專長
-  renderSkills(data.skills || []);
-  // 學歷與證照
-  renderCredentials(data.credentials || []);
-  // 專案作品（選填）
-  renderProjects(data.projects || []);
+  renderContactsInto(document.getElementById('contact-list'), contacts);
+  renderExperiences(experiences);
+  renderSkills(skills);
+  renderCredentials(credentials);
+  renderProjects(projects);
 
-  // 頁尾
   document.getElementById('footer-text').textContent = p.footer || `© ${new Date().getFullYear()} ${displayName}`;
   document.getElementById('updated-at').textContent = data.updatedAt ? `更新時間：${data.updatedAt}` : '';
 
   document.getElementById('loading-skeleton').hidden = true;
-  document.getElementById('resume-content').hidden = false;
+  isDataReady = true;
+  syncViewFromHash();
 }
 
-function renderContacts(contacts) {
-  const container = document.getElementById('contact-list');
+function bindAvatar(imgEl, fallbackEl, profile) {
+  const initial = (profile.englishName || profile.name || 'B').slice(0, 1).toUpperCase();
+  fallbackEl.textContent = initial;
+
+  const resolvedAvatar = resolveAvatarUrl(profile.avatarUrl);
+  if (resolvedAvatar) {
+    imgEl.onerror = () => {
+      const driveId = extractGoogleDriveFileId(profile.avatarUrl);
+      const fallbackDriveUrl = driveId ? `https://lh3.googleusercontent.com/d/${driveId}=w800` : '';
+      if (fallbackDriveUrl && imgEl.src !== fallbackDriveUrl) {
+        imgEl.src = fallbackDriveUrl;
+        return;
+      }
+      imgEl.hidden = true;
+      fallbackEl.hidden = false;
+    };
+    imgEl.src = resolvedAvatar;
+    imgEl.hidden = false;
+    fallbackEl.hidden = true;
+  } else {
+    imgEl.hidden = true;
+    fallbackEl.hidden = false;
+  }
+}
+
+function renderHomeStats(experiences, skills, credentials, projects) {
+  const container = document.getElementById('home-stats');
+  container.textContent = '';
+
+  const totalSkillCount = skills.reduce((sum, g) => sum + (Array.isArray(g.items) ? g.items.length : 0), 0);
+  const stats = [];
+  if (experiences.length > 0) stats.push({ num: `${experiences.length}`, label: '段工作經歷' });
+  if (totalSkillCount > 0) stats.push({ num: `${totalSkillCount}+`, label: '項專業技能' });
+  if (credentials.length > 0) stats.push({ num: `${credentials.length}`, label: '項學歷與證照' });
+  if (projects.length > 0) stats.push({ num: `${projects.length}`, label: '項精選專案' });
+
+  stats.forEach((s) => {
+    const chip = document.createElement('div');
+    chip.className = 'stat-chip';
+
+    const num = document.createElement('span');
+    num.className = 'stat-num';
+    num.textContent = s.num;
+
+    const label = document.createElement('span');
+    label.className = 'stat-label';
+    label.textContent = s.label;
+
+    chip.append(num, label);
+    container.appendChild(chip);
+  });
+}
+
+function renderContactsInto(container, contacts) {
   container.textContent = '';
 
   contacts.forEach((c) => {
@@ -267,6 +438,56 @@ function renderContacts(contacts) {
   });
 }
 
+function renderModalContacts(contacts) {
+  const container = document.getElementById('modal-contacts');
+  container.textContent = '';
+
+  if (contacts.length === 0) {
+    const empty = document.createElement('p');
+    empty.className = 'cred-note';
+    empty.textContent = '目前尚未設定聯絡方式。';
+    container.appendChild(empty);
+    return;
+  }
+
+  contacts.forEach((c) => {
+    const validHref = isSafeUrl(c.url, ['https:', 'http:', 'mailto:', 'tel:']);
+    const item = document.createElement(validHref ? 'a' : 'div');
+    item.className = 'modal-contact-item';
+    if (validHref) {
+      item.href = c.url;
+      if (c.url.startsWith('http')) {
+        item.target = '_blank';
+        item.rel = 'noopener noreferrer';
+      }
+    }
+
+    const left = document.createElement('div');
+    left.className = 'modal-contact-left';
+
+    const icon = document.createElement('span');
+    icon.textContent = getContactEmoji(c.icon);
+
+    const textBox = document.createElement('div');
+    const label = document.createElement('div');
+    label.className = 'modal-contact-label';
+    label.textContent = c.label || c.text;
+
+    const sub = document.createElement('div');
+    sub.className = 'modal-contact-sub';
+    sub.textContent = c.text || c.url;
+
+    textBox.append(label, sub);
+    left.append(icon, textBox);
+
+    const arrow = document.createElement('span');
+    arrow.textContent = validHref ? '↗' : '';
+
+    item.append(left, arrow);
+    container.appendChild(item);
+  });
+}
+
 function renderExperiences(experiences) {
   const section = document.getElementById('experience');
   const list = document.getElementById('experience-list');
@@ -280,7 +501,7 @@ function renderExperiences(experiences) {
 
   experiences.forEach((exp) => {
     const card = document.createElement('article');
-    card.className = 'card exp-card';
+    card.className = 'card spotlight-card exp-card';
 
     const head = document.createElement('div');
     head.className = 'exp-head';
@@ -338,7 +559,7 @@ function renderSkills(skills) {
 
   skills.forEach((group) => {
     const card = document.createElement('article');
-    card.className = 'card skill-card';
+    card.className = 'card spotlight-card skill-card';
 
     const titleRow = document.createElement('div');
     titleRow.className = 'card-title-row';
@@ -373,7 +594,7 @@ function renderCredentials(credentials) {
 
   credentials.forEach((item) => {
     const card = document.createElement('article');
-    card.className = 'card cred-card';
+    card.className = 'card spotlight-card cred-card';
 
     const top = document.createElement('div');
     top.className = 'card-title-row';
@@ -427,7 +648,7 @@ function renderProjects(projects) {
 
   projects.forEach((proj) => {
     const card = document.createElement('article');
-    card.className = 'card project-card';
+    card.className = 'card spotlight-card project-card';
 
     const titleRow = document.createElement('div');
     titleRow.className = 'card-title-row';
@@ -512,7 +733,6 @@ function resolveAvatarUrl(rawUrl) {
   const trimmed = rawUrl.trim();
   if (!trimmed) return '';
 
-  // 允許相對路徑（例如直接把 avatar.jpg 放進 GitHub 專案並填 ./avatar.jpg）
   if (/^\.?\/[^/].*/.test(trimmed)) {
     return trimmed;
   }
@@ -535,5 +755,5 @@ function isSafeUrl(url, allowedProtocols) {
   }
 }
 
-initTheme();
+initUI();
 loadResume();
