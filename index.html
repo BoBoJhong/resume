@@ -48,6 +48,9 @@
       </nav>
 
       <div class="topbar-actions">
+        <button type="button" class="icon-btn" id="lang-toggle" title="切換語言 (繁體中文 / English)" aria-label="切換語言">
+          <span class="kbd-chip" id="lang-toggle-label">EN</span>
+        </button>
         <button type="button" class="icon-btn cmd-trigger" id="cmd-btn" title="開啟快捷指令面板 (Cmd+K)">
           <span class="kbd-chip">⌘K</span>
         </button>
@@ -110,11 +113,11 @@
       <div class="home-cta-row">
         <button type="button" class="btn-primary-glow magnetic-btn" id="enter-about-btn">
           <span class="btn-shimmer" aria-hidden="true"></span>
-          <span>關於我</span>
+          <span id="enter-about-label">關於我</span>
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
         </button>
         <button type="button" class="btn-glass magnetic-btn" id="open-contact-btn">
-          <span>聯絡方式</span>
+          <span id="open-contact-label">聯絡方式</span>
         </button>
       </div>
 
@@ -129,7 +132,7 @@
       <!-- 首頁快速聯絡列 -->
       <div class="home-socials" id="home-socials"></div>
 
-      <p class="cmd-hint">提示：按 <kbd>⌘K</kbd> 或 <kbd>Ctrl+K</kbd> 開啟快捷指令面板</p>
+      <p class="cmd-hint" id="cmd-hint">提示：按 <kbd>⌘K</kbd> 或 <kbd>Ctrl+K</kbd> 開啟快捷指令面板</p>
     </div>
   </section>
 
@@ -139,12 +142,12 @@
       <div class="about-subbar no-print">
         <button type="button" class="back-btn" id="back-home-btn">
           <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
-          <span>回到首頁</span>
+          <span id="back-home-label">回到首頁</span>
         </button>
         <div class="subnav-links">
-          <a href="#experience">經歷</a>
-          <a href="#skills">技能</a>
-          <a href="#credentials">學歷證照</a>
+          <a href="#experience" id="subnav-experience">經歷</a>
+          <a href="#skills" id="subnav-skills">技能</a>
+          <a href="#credentials" id="subnav-credentials">學歷證照</a>
           <a href="#projects" id="nav-projects" hidden>作品</a>
         </div>
       </div>
@@ -181,7 +184,7 @@
       <section class="section reveal" id="experience">
         <div class="section-header">
           <span class="section-kicker">01 / EXPERIENCE</span>
-          <h2>工作經歷</h2>
+          <h2 id="heading-experience">工作經歷</h2>
         </div>
         <div class="timeline" id="experience-list"></div>
       </section>
@@ -190,7 +193,7 @@
       <section class="section reveal" id="skills">
         <div class="section-header">
           <span class="section-kicker">02 / SKILLS</span>
-          <h2>技能專長</h2>
+          <h2 id="heading-skills">技能專長</h2>
         </div>
         <div class="bento-grid" id="skills-grid"></div>
       </section>
@@ -198,8 +201,8 @@
       <!-- 學歷與證照 -->
       <section class="section reveal" id="credentials">
         <div class="section-header">
-          <span class="section-kicker">03 / EDUCATION &amp; CERTIFICATIONS</span>
-          <h2>學歷與證照</h2>
+          <span class="section-kicker">03 / EDUCATION &amp; HONORS</span>
+          <h2 id="heading-credentials">學歷與證照</h2>
         </div>
         <div class="bento-grid" id="credentials-grid"></div>
       </section>
@@ -208,7 +211,7 @@
       <section class="section reveal" id="projects" hidden>
         <div class="section-header">
           <span class="section-kicker">04 / PROJECTS</span>
-          <h2>精選專案</h2>
+          <h2 id="heading-projects">精選專案</h2>
         </div>
         <div class="bento-grid" id="projects-grid"></div>
       </section>

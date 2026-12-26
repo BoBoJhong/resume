@@ -48,11 +48,259 @@ const DEMO_DATA = {
 };
 
 let currentView = 'home';
+let currentLang = 'zh';
 let isDataReady = false;
+let rawResumeData = DEMO_DATA;
 let latestResumeData = DEMO_DATA;
 let typewriterTimer = null;
 let cmdSelectedIndex = 0;
 let filteredCmds = [];
+
+const UI_I18N = {
+  zh: {
+    tabHome: '首頁',
+    tabAbout: '關於我',
+    enterAbout: '關於我',
+    contact: '聯絡方式',
+    backHome: '回到首頁',
+    subnavExp: '經歷',
+    subnavSkills: '技能',
+    subnavCreds: '學歷與獲獎',
+    subnavProjects: '作品',
+    headingExp: '工作與實習經歷',
+    headingSkills: '技能專長',
+    headingCreds: '學歷與獲獎紀錄',
+    headingProjects: '精選專案',
+    modalTitle: '聯絡方式',
+    cmdPlaceholder: '輸入指令或章節（例如：關於我、技能、英文、PDF、深色）...',
+    cmdHintHtml: '提示：按 <kbd>⌘K</kbd> 或 <kbd>Ctrl+K</kbd> 開啟快捷指令面板',
+    statExp: '段實習經歷',
+    statSkills: '項專業技能',
+    statCreds: '項學歷與榮譽',
+    statProjects: '項核心專案',
+    viewProject: '查看專案 →',
+    updatedPrefix: '更新時間：',
+    emptyContact: '目前尚未設定聯絡方式。',
+    langBtnLabel: 'EN',
+    langSwitchToast: '已切換為繁體中文',
+    cmdHome: '回到首頁',
+    cmdAbout: '查看「關於我」完整簡歷',
+    cmdExp: '跳到「工作與實習經歷」',
+    cmdSkills: '跳到「技能專長」',
+    cmdCreds: '跳到「學歷與獲獎紀錄」',
+    cmdContact: '開啟「聯絡方式」',
+    cmdLang: '切換為 English 英文版',
+    cmdTheme: '切換深色 / 淺色主題',
+    cmdPrint: '列印 / 匯出 A4 PDF 履歷',
+    cmdCopyEmail: (addr) => `複製 Email（${addr}）`,
+    copiedEmail: '已複製 Email',
+  },
+  en: {
+    tabHome: 'Home',
+    tabAbout: 'About',
+    enterAbout: 'About Me',
+    contact: 'Contact',
+    backHome: 'Back Home',
+    subnavExp: 'Experience',
+    subnavSkills: 'Skills',
+    subnavCreds: 'Education',
+    subnavProjects: 'Projects',
+    headingExp: 'Internship Experience',
+    headingSkills: 'Skills',
+    headingCreds: 'Education & Honors',
+    headingProjects: 'Core Projects',
+    modalTitle: 'Contact',
+    cmdPlaceholder: 'Type a command or section (e.g. About, Skills, Chinese, PDF, Theme)...',
+    cmdHintHtml: 'Tip: Press <kbd>⌘K</kbd> or <kbd>Ctrl+K</kbd> for Command Palette',
+    statExp: 'Internships',
+    statSkills: 'Technical Skills',
+    statCreds: 'Education & Honors',
+    statProjects: 'Core Projects',
+    viewProject: 'View Project →',
+    updatedPrefix: 'Updated: ',
+    emptyContact: 'No contact methods configured yet.',
+    langBtnLabel: '中文',
+    langSwitchToast: 'Switched to English',
+    cmdHome: 'Go to Home',
+    cmdAbout: 'Open Full Resume (About)',
+    cmdExp: 'Jump to Internship Experience',
+    cmdSkills: 'Jump to Skills',
+    cmdCreds: 'Jump to Education & Honors',
+    cmdContact: 'Open Contact Modal',
+    cmdLang: 'Switch to 繁體中文 (Chinese)',
+    cmdTheme: 'Toggle Dark / Light Theme',
+    cmdPrint: 'Print / Export A4 PDF Resume',
+    cmdCopyEmail: (addr) => `Copy Email (${addr})`,
+    copiedEmail: 'Email copied',
+  },
+};
+
+// 英文版完整履歷內容（與個人資料庫繁體中文版完全對應，保留即時頭像與聯絡方式）
+const EN_RESUME_DATA = {
+  profile: {
+    name: 'Jhong Bo An',
+    englishName: 'BoBo Jhong',
+    title: 'M.S. in Information Management | DevOps · Full-Stack · AI Integration',
+    location: 'Yilan County, Taiwan',
+    status: 'Open to Opportunities',
+    tagline:
+      'M.S. student in Information Management at National Central University with hands-on experience in DevOps, full-stack development, and AI integration.',
+    summary:
+      'M.S. student in Information Management at National Central University researching Machine Learning and class imbalance. Experienced across DevOps at TSMC, AI full-stack development at ChainSea Information, and data analysis at ITRI ISTI Strategy Center. Skilled in building software solutions that connect data, systems, and business needs.',
+    footer: 'Built with Google Sheets + Minimal Web UI',
+  },
+  experiences: [
+    {
+      company: 'TSMC (IT BSID SCPM)',
+      role: 'DevOps Intern',
+      period: 'Jul – Aug 2026',
+      location: 'Hsinchu, Taiwan',
+      highlights: [
+        'Organized internal information into a knowledge graph.',
+        'Integrated internal models with data-processing workflows.',
+        'Built MCP services enabling AI agents to access internal data resources.',
+      ],
+      tags: ['DevOps', 'Knowledge Graph', 'MCP', 'AI Agents', 'Python'],
+    },
+    {
+      company: 'ChainSea Information',
+      role: 'Information Development Intern',
+      period: 'Feb 2025 – Present',
+      location: 'Taipei, Taiwan',
+      highlights: [
+        'Developed an AI customer-service training platform with Vue, Python and OpenAI API.',
+        'Built an AI coach helping 300 temporary staff develop service knowledge and skills.',
+        'Built Java IVR workflows; coordinated 3 developers via Redmine.',
+      ],
+      tags: ['Vue', 'Python', 'Java', 'OpenAI API', 'IVR', 'Redmine'],
+    },
+    {
+      company: 'ITRI (ISTI Strategy Center)',
+      role: 'Part-time Assistant',
+      period: 'Aug 2025 – Present',
+      location: 'Hsinchu, Taiwan',
+      highlights: [
+        'Used Python to scrape and analyze news on energy and decarbonization trends.',
+        'Reduced manual research by approximately 4 hours per week.',
+      ],
+      tags: ['Python', 'Web Scraping', 'Data Analysis', 'Automation'],
+    },
+  ],
+  skills: [
+    { category: 'Programming & Databases', items: ['Python', 'Java', 'PostgreSQL', 'MySQL', 'MongoDB'], level: 'Primary' },
+    { category: 'Frontend', items: ['Vue', 'React'], level: 'Production' },
+    { category: 'AI & APIs', items: ['OpenAI API', 'Gemini API', 'Prompt Engineering', 'Agent Workflows', 'MCP'], level: 'Core Focus' },
+    { category: 'Environments & Tools', items: ['Linux', 'Windows', 'Git', 'GitHub', 'GitLab', 'Docker', 'Redmine'], level: 'Daily Use' },
+    { category: 'Analysis & Documentation', items: ['System Analysis & Design', 'PRD Writing'], level: 'Planning' },
+  ],
+  credentials: [
+    {
+      type: 'Education',
+      org: 'National Central University',
+      title: 'M.S., Information Management',
+      period: '2025 – 2027',
+      note: 'Graduate Academic Excellence Award, 1st Place (2026) · Advisor: Prof. Chih-Feng Tsai · Research: Machine Learning and class imbalance',
+    },
+    {
+      type: 'Education',
+      org: 'National Taipei University of Business',
+      title: 'B.S., Information Management',
+      period: '2021 – 2025',
+      note: 'NTUB Xinchuan Award (top academic performance and conduct) · 1st Place, Department Senior Project Competition',
+    },
+    {
+      type: 'Award',
+      org: 'National Innovation and Entrepreneurship Competition',
+      title: '3rd Place, AI Track',
+      period: '2024',
+      note: 'Selected Achievements',
+    },
+    {
+      type: 'Award',
+      org: 'Information Application Service Innovation Competition',
+      title: 'Finalist',
+      period: '2024',
+      note: 'Selected Achievements',
+    },
+  ],
+  projects: [
+    {
+      name: 'MediMate Smart Care System',
+      meta: 'Team Leader',
+      description:
+        'Led a 4-member team developing a smart-care system for caregivers and older adults. Integrated React, Python, Raspberry Pi and OpenAI into an AI virtual companion.',
+      tags: ['React', 'Python', 'Raspberry Pi', 'OpenAI API'],
+      url: 'https://github.com/NtubImd-SeniorProject-113414',
+    },
+    {
+      name: 'AuraTrade | AI Stock Forecasting & Sentiment Analysis',
+      meta: 'Core Developer',
+      description:
+        'Applied document-driven software development practices. Combined financial APIs with Python, PostgreSQL and Gemini API for investment insights.',
+      tags: ['Python', 'PostgreSQL', 'Gemini API', 'Financial APIs'],
+      url: '',
+    },
+  ],
+};
+
+function getT() {
+  return UI_I18N[currentLang] || UI_I18N.zh;
+}
+
+function getLocalizedResumeData(baseData) {
+  if (currentLang !== 'en') return baseData;
+  const baseProfile = (baseData && baseData.profile) || {};
+  return {
+    ok: true,
+    updatedAt: baseData && baseData.updatedAt ? baseData.updatedAt : '',
+    profile: {
+      ...EN_RESUME_DATA.profile,
+      avatarUrl: baseProfile.avatarUrl || '',
+    },
+    contacts: (baseData && baseData.contacts) || [],
+    experiences: EN_RESUME_DATA.experiences,
+    skills: EN_RESUME_DATA.skills,
+    credentials: EN_RESUME_DATA.credentials,
+    projects: EN_RESUME_DATA.projects,
+  };
+}
+
+function applyStaticTranslations() {
+  const t = getT();
+  document.documentElement.lang = currentLang === 'en' ? 'en' : 'zh-Hant';
+  const setText = (id, val) => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = val;
+  };
+  setText('lang-toggle-label', t.langBtnLabel);
+  setText('tab-home', t.tabHome);
+  setText('tab-about', t.tabAbout);
+  setText('enter-about-label', t.enterAbout);
+  setText('open-contact-label', t.contact);
+  setText('back-home-label', t.backHome);
+  setText('subnav-experience', t.subnavExp);
+  setText('subnav-skills', t.subnavSkills);
+  setText('subnav-credentials', t.subnavCreds);
+  setText('nav-projects', t.subnavProjects);
+  setText('heading-experience', t.headingExp);
+  setText('heading-skills', t.headingSkills);
+  setText('heading-credentials', t.headingCreds);
+  setText('heading-projects', t.headingProjects);
+  setText('modal-title', t.modalTitle);
+
+  const cmdInput = document.getElementById('cmd-input');
+  if (cmdInput) cmdInput.placeholder = t.cmdPlaceholder;
+  const cmdHint = document.getElementById('cmd-hint');
+  if (cmdHint) cmdHint.innerHTML = t.cmdHintHtml;
+}
+
+function toggleLanguage() {
+  currentLang = currentLang === 'zh' ? 'en' : 'zh';
+  localStorage.setItem('resume_lang', currentLang);
+  applyStaticTranslations();
+  renderResume(rawResumeData);
+  showToast(getT().langSwitchToast);
+}
 
 // ==================== 1. 互動粒子神經網格背景（Canvas 60fps） ====================
 
@@ -276,15 +524,17 @@ function animateCountUp(el, targetNum, suffix) {
 // ==================== 4. Cmd+K 快捷指令面板 ====================
 
 function getCommandItems() {
+  const t = getT();
   const items = [
-    { icon: 'home', label: '回到首頁', hint: 'Home', run: () => navigateTo('home') },
-    { icon: 'user', label: '查看「關於我」完整簡歷', hint: 'About', run: () => navigateTo('about') },
-    { icon: 'briefcase', label: '跳到「工作經歷」', hint: 'Experience', run: () => navigateTo('about', 'experience') },
-    { icon: 'layers', label: '跳到「技能專長」', hint: 'Skills', run: () => navigateTo('about', 'skills') },
-    { icon: 'award', label: '跳到「學歷與證照」', hint: 'Education', run: () => navigateTo('about', 'credentials') },
-    { icon: 'mail', label: '開啟「聯絡方式」', hint: 'Connect', run: () => { document.getElementById('contact-modal').hidden = false; } },
-    { icon: 'contrast', label: '切換深色 / 淺色主題', hint: 'Theme', run: toggleTheme },
-    { icon: 'printer', label: '列印 / 匯出 A4 PDF 履歷', hint: 'PDF', run: () => window.print() },
+    { icon: 'home', label: t.cmdHome, hint: 'Home', run: () => navigateTo('home') },
+    { icon: 'user', label: t.cmdAbout, hint: 'About', run: () => navigateTo('about') },
+    { icon: 'briefcase', label: t.cmdExp, hint: 'Experience', run: () => navigateTo('about', 'experience') },
+    { icon: 'layers', label: t.cmdSkills, hint: 'Skills', run: () => navigateTo('about', 'skills') },
+    { icon: 'award', label: t.cmdCreds, hint: 'Education', run: () => navigateTo('about', 'credentials') },
+    { icon: 'mail', label: t.cmdContact, hint: 'Connect', run: () => { document.getElementById('contact-modal').hidden = false; } },
+    { icon: 'web', label: t.cmdLang, hint: currentLang === 'zh' ? 'English' : '中文', run: toggleLanguage },
+    { icon: 'contrast', label: t.cmdTheme, hint: 'Theme', run: toggleTheme },
+    { icon: 'printer', label: t.cmdPrint, hint: 'PDF', run: () => window.print() },
   ];
 
   const emailContact = (latestResumeData.contacts || []).find(
@@ -294,9 +544,9 @@ function getCommandItems() {
     const emailAddr = (emailContact.url || '').replace(/^mailto:/i, '') || emailContact.text;
     items.push({
       icon: 'copy',
-      label: `複製 Email（${emailAddr}）`,
+      label: t.cmdCopyEmail(emailAddr),
       hint: 'Copy',
-      run: () => copyTextWithToast(emailAddr, '已複製 Email'),
+      run: () => copyTextWithToast(emailAddr, t.copiedEmail),
     });
   }
 
@@ -426,6 +676,17 @@ function initUI() {
     document.documentElement.setAttribute('data-theme', 'light');
   }
 
+  const urlLang = new URLSearchParams(window.location.search).get('lang');
+  const savedLang = localStorage.getItem('resume_lang');
+  if (urlLang === 'en' || urlLang === 'zh') {
+    currentLang = urlLang;
+  } else if (savedLang === 'en' || savedLang === 'zh') {
+    currentLang = savedLang;
+  }
+  applyStaticTranslations();
+
+  const langBtn = document.getElementById('lang-toggle');
+  if (langBtn) langBtn.addEventListener('click', toggleLanguage);
   document.getElementById('theme-toggle').addEventListener('click', toggleTheme);
   document.getElementById('print-btn').addEventListener('click', () => window.print());
 
@@ -585,17 +846,20 @@ async function loadResume() {
 
 // ==================== 7. 畫面渲染 ====================
 
-function renderResume(data) {
+function renderResume(sourceData) {
+  rawResumeData = sourceData;
+  const data = getLocalizedResumeData(sourceData);
   latestResumeData = data;
+  const t = getT();
   const p = data.profile || {};
-  const displayName = p.name || p.englishName || '個人簡歷';
+  const displayName = p.name || p.englishName || (currentLang === 'en' ? 'Portfolio' : '個人簡歷');
   const contacts = data.contacts || [];
   const experiences = data.experiences || [];
   const skills = data.skills || [];
   const credentials = data.credentials || [];
   const projects = data.projects || [];
 
-  document.title = p.title ? `${displayName} — ${p.title}` : `${displayName} | 個人簡歷`;
+  document.title = p.title ? `${displayName} — ${p.title}` : `${displayName} | ${currentLang === 'en' ? 'Portfolio' : '個人簡歷'}`;
   document.getElementById('nav-name').textContent = displayName;
 
   // 1. 首頁
@@ -673,7 +937,7 @@ function renderResume(data) {
   renderProjects(projects);
 
   document.getElementById('footer-text').textContent = p.footer || `© ${new Date().getFullYear()} ${displayName}`;
-  document.getElementById('updated-at').textContent = data.updatedAt ? `更新時間：${data.updatedAt}` : '';
+  document.getElementById('updated-at').textContent = data.updatedAt ? `${t.updatedPrefix}${data.updatedAt}` : '';
 
   document.getElementById('loading-skeleton').hidden = true;
   isDataReady = true;
@@ -708,13 +972,14 @@ function bindAvatar(imgEl, fallbackEl, profile) {
 function renderHomeStats(experiences, skills, credentials, projects) {
   const container = document.getElementById('home-stats');
   container.textContent = '';
+  const t = getT();
 
   const totalSkillCount = skills.reduce((sum, g) => sum + (Array.isArray(g.items) ? g.items.length : 0), 0);
   const stats = [];
-  if (experiences.length > 0) stats.push({ num: experiences.length, suffix: '', label: '段工作經歷' });
-  if (totalSkillCount > 0) stats.push({ num: totalSkillCount, suffix: '+', label: '項專業技能' });
-  if (credentials.length > 0) stats.push({ num: credentials.length, suffix: '', label: '項學歷與證照' });
-  if (projects.length > 0) stats.push({ num: projects.length, suffix: '', label: '項精選專案' });
+  if (experiences.length > 0) stats.push({ num: experiences.length, suffix: '', label: t.statExp });
+  if (totalSkillCount > 0) stats.push({ num: totalSkillCount, suffix: '+', label: t.statSkills });
+  if (credentials.length > 0) stats.push({ num: credentials.length, suffix: '', label: t.statCreds });
+  if (projects.length > 0) stats.push({ num: projects.length, suffix: '', label: t.statProjects });
 
   stats.forEach((s) => {
     const chip = document.createElement('div');
@@ -792,7 +1057,7 @@ function renderModalContacts(contacts) {
   if (contacts.length === 0) {
     const empty = document.createElement('p');
     empty.className = 'cred-note';
-    empty.textContent = '目前尚未設定聯絡方式。';
+    empty.textContent = getT().emptyContact;
     container.appendChild(empty);
     return;
   }
@@ -1029,7 +1294,7 @@ function renderProjects(projects) {
       a.href = proj.url;
       a.target = '_blank';
       a.rel = 'noopener noreferrer';
-      a.textContent = '查看專案 →';
+      a.textContent = getT().viewProject;
       card.appendChild(a);
     }
 
