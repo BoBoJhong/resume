@@ -396,6 +396,53 @@
       backdrop-filter: blur(8px);
       -webkit-backdrop-filter: blur(8px);
     }
+    .memory-chip {
+      margin-top: 6px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      background: rgba(125, 211, 252, 0.14);
+      border: 1px solid rgba(125, 211, 252, 0.38);
+      color: #BAE6FD;
+      font-size: 11.5px;
+      font-weight: 700;
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+    }
+    .facts-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-top: 6px;
+    }
+    .fact-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 7px 10px;
+      border-radius: 9px;
+      background: #F4F2EE;
+      border: 1px solid #E6E3DC;
+      font-size: 12.5px;
+      color: #27272A;
+    }
+    .fact-del {
+      border: 0;
+      background: transparent;
+      color: #A8A29E;
+      width: 24px;
+      height: 24px;
+      border-radius: 6px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .fact-del:hover { color: #DC2626; background: #FEE2E2; }
 
     /* 快捷膠囊列 */
     .quick-row {
@@ -706,6 +753,13 @@
         <button type="button" class="close-btn" id="close-settings" aria-label="關閉">
           <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
         </button>
+      </div>
+
+      <div class="field">
+        <label>長期記憶（Nova 永久記住的事 · <span id="facts-count">0</span> / 30）</label>
+        <div class="facts-list" id="facts-list">
+          <div class="field-hint">尚未記錄任何長期記憶，聊天時分享偏好或說「幫我記住…」就會自動存下。</div>
+        </div>
       </div>
 
       <div class="field">
@@ -1044,7 +1098,7 @@
       document.getElementById('stage-status').textContent = msg;
     }
 
-    function appendMessage(role, text, todoBadgeText) {
+    function appendMessage(role, text, todoBadgeText, memoryBadgeText) {
       const list = document.getElementById('messages');
       const row = document.createElement('div');
       row.className = `bubble-row is-${role}`;
@@ -1058,8 +1112,55 @@
         chip.textContent = todoBadgeText;
         row.appendChild(chip);
       }
+      if (memoryBadgeText) {
+        const mChip = document.createElement('div');
+        mChip.className = 'memory-chip';
+        mChip.textContent = memoryBadgeText;
+        row.appendChild(mChip);
+      }
       list.appendChild(row);
       list.scrollTop = list.scrollHeight;
+    }
+
+    function renderFacts(facts) {
+      const list = Array.isArray(facts) ? facts : [];
+      document.getElementById('facts-count').textContent = String(list.length);
+      const wrap = document.getElementById('facts-list');
+      wrap.textContent = '';
+
+      if (list.length === 0) {
+        const empty = document.createElement('div');
+        empty.className = 'field-hint';
+        empty.textContent = '尚未記錄任何長期記憶，聊天時分享偏好或說「幫我記住…」就會自動存下。';
+        wrap.appendChild(empty);
+        return;
+      }
+
+      list.forEach((f) => {
+        const row = document.createElement('div');
+        row.className = 'fact-row';
+
+        const txt = document.createElement('span');
+        txt.textContent = f.text;
+
+        const del = document.createElement('button');
+        del.type = 'button';
+        del.className = 'fact-del';
+        del.setAttribute('aria-label', '刪除記憶');
+        del.innerHTML = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>';
+        del.addEventListener('click', async () => {
+          try {
+            const res = await callApi('avatar_fact_delete', { id: f.id });
+            renderFacts(res.facts || []);
+            showToast('已刪除該條記憶');
+          } catch (err) {
+            showToast(err.message);
+          }
+        });
+
+        row.append(txt, del);
+        wrap.appendChild(row);
+      });
     }
 
     function updateTodoBadge(count) {
@@ -1116,10 +1217,16 @@
         moodHoldUntil = performance.now() + 4000;
         let badge = '';
         if (res.todoActionResult) {
-          if (res.todoActionResult.type === 'added') badge = `✓ 已加入待辦：${res.todoActionResult.item.text}`;
-          else if (res.todoActionResult.type === 'completed') badge = `✓ 已完成待辦：${res.todoActionResult.item.text}`;
+          if (res.todoActionResult.type === 'added') badge = `已加入待辦：${res.todoActionResult.item.text}`;
+          else if (res.todoActionResult.type === 'completed') badge = `已完成待辦：${res.todoActionResult.item.text}`;
         }
-        appendMessage('assistant', res.reply, badge);
+        let memBadge = '';
+        if (res.memoryActionResult) {
+          if (res.memoryActionResult.type === 'added') memBadge = `已記住：${res.memoryActionResult.fact.text}`;
+          else if (res.memoryActionResult.type === 'deleted') memBadge = '已更新長期記憶';
+        }
+        appendMessage('assistant', res.reply, badge, memBadge);
+        if (Array.isArray(res.facts)) renderFacts(res.facts);
         updateTodoBadge(res.pendingTodoCount);
         speakText(res.reply);
       } catch (err) {
@@ -1176,6 +1283,7 @@
         const name = initRes.assistantName || 'Nova';
         document.getElementById('assistant-name').textContent = name;
         updateTodoBadge(initRes.pendingTodoCount);
+        renderFacts(initRes.facts || []);
 
         const hist = initRes.history || [];
         if (hist.length > 0) {
