@@ -3,6 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+  <meta http-equiv="Pragma" content="no-cache" />
   <meta name="theme-color" content="#04060B" />
   <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
   <title>分享個人名片 | BoBo Jhong</title>
@@ -203,29 +205,28 @@
       identityCols.push({ type: 'text', text: title, color: '#D5E0EC', size: 'xs', weight: 'bold', wrap: true, margin: 'xs' });
 
       const bodyContents = [];
-      const bioInnerContents = [
-        {
-          type: 'box',
-          layout: 'horizontal',
-          spacing: 'md',
-          contents: [
-            { type: 'box', layout: 'vertical', width: '2px', backgroundColor: '#2B3D54', cornerRadius: '2px', flex: 0, contents: [] },
-            { type: 'text', text: tagline, color: '#27272A', size: 'sm', wrap: true, maxLines: 4, flex: 1 },
-          ],
-        },
-      ];
+      const bioInnerContents = [];
       if (location) {
-        bioInnerContents.push({ type: 'separator', color: '#ECEAE4', margin: 'md' });
         bioInnerContents.push({
           type: 'box',
           layout: 'horizontal',
-          margin: 'sm',
           contents: [
             { type: 'text', text: 'BASED IN', color: '#9A968E', size: 'xxs', weight: 'bold', flex: 0 },
             { type: 'text', text: location, color: '#44403C', size: 'xxs', weight: 'bold', align: 'end', flex: 1, wrap: true },
           ],
         });
+        bioInnerContents.push({ type: 'separator', color: '#ECEAE4', margin: 'sm' });
       }
+      bioInnerContents.push({
+        type: 'box',
+        layout: 'horizontal',
+        spacing: 'md',
+        margin: location ? 'md' : 'none',
+        contents: [
+          { type: 'box', layout: 'vertical', width: '2px', backgroundColor: '#2B3D54', cornerRadius: '2px', flex: 0, contents: [] },
+          { type: 'text', text: tagline, color: '#27272A', size: 'sm', wrap: true, maxLines: 4, flex: 1 },
+        ],
+      });
       bodyContents.push({
         type: 'box',
         layout: 'vertical',
@@ -236,62 +237,6 @@
         paddingAll: '14px',
         contents: bioInnerContents,
       });
-
-      const topSkills = [];
-      skills.forEach((g) => {
-        (g.items || []).forEach((item) => {
-          if (item && topSkills.length < 6 && !topSkills.includes(item)) topSkills.push(safeText(item, 16, ''));
-        });
-      });
-
-      if (topSkills.length > 0) {
-        const stackCardContents = [
-          {
-            type: 'box',
-            layout: 'horizontal',
-            alignItems: 'center',
-            contents: [
-              { type: 'text', text: 'CORE STACK', color: '#78716C', size: 'xxs', weight: 'bold', flex: 1 },
-              { type: 'text', text: `0${topSkills.length}`, color: '#A8A29E', size: 'xxs', weight: 'bold', align: 'end', flex: 0 },
-            ],
-          },
-        ];
-
-        chunkArray(topSkills, 3).forEach((rowItems, idx) => {
-          stackCardContents.push({
-            type: 'box',
-            layout: 'horizontal',
-            spacing: 'xs',
-            margin: idx === 0 ? 'sm' : 'xs',
-            contents: rowItems.map((sk) => ({
-              type: 'box',
-              layout: 'vertical',
-              backgroundColor: '#F2F0EC',
-              borderWidth: '1px',
-              borderColor: '#E5E2DB',
-              cornerRadius: '7px',
-              paddingTop: '6px',
-              paddingBottom: '6px',
-              paddingStart: '6px',
-              paddingEnd: '6px',
-              flex: 1,
-              contents: [{ type: 'text', text: sk, color: '#292524', size: 'xxs', align: 'center', weight: 'bold', maxLines: 1 }],
-            })),
-          });
-        });
-
-        bodyContents.push({
-          type: 'box',
-          layout: 'vertical',
-          backgroundColor: '#FDFCFA',
-          borderWidth: '1px',
-          borderColor: '#E6E3DC',
-          cornerRadius: '12px',
-          paddingAll: '12px',
-          margin: 'md',
-          contents: stackCardContents,
-        });
-      }
 
       const footerContents = [
         {
@@ -336,7 +281,7 @@
           justifyContent: 'center',
           alignItems: 'center',
           flex: 1,
-          action: { type: 'uri', label: '轉傳名片', uri: `https://liff.line.me/${encodeURIComponent(liffId)}` },
+          action: { type: 'uri', label: '轉傳名片', uri: `https://liff.line.me/${encodeURIComponent(liffId)}?v=3` },
           contents: [{ type: 'text', text: '轉傳名片', color: '#223042', size: 'xs', weight: 'bold', align: 'center' }],
         });
       }
@@ -349,8 +294,12 @@
       });
 
       const validContacts = contacts
-        .filter((c) => c && /^(?:https?:\/\/|mailto:|tel:).+/i.test(String(c.url || '').trim()))
-        .slice(0, 3);
+        .filter((c) => {
+          if (!c || !/^(?:https?:\/\/|mailto:|tel:).+/i.test(String(c.url || '').trim())) return false;
+          const key = `${c.label || ''} ${c.icon || ''} ${c.url || ''}`.toLowerCase();
+          return key.includes('mail') || key.includes('github');
+        })
+        .slice(0, 2);
       if (validContacts.length > 0) {
         footerContents.push({
           type: 'box',
@@ -439,7 +388,9 @@
       try {
         const [_, apiData] = await Promise.all([
           liff.init({ liffId }),
-          fetch(RESUME_API_URL).then((r) => r.json()).catch(() => null),
+          fetch(`${RESUME_API_URL}?refresh=1&t=${Date.now()}`, { cache: 'no-store' })
+            .then((r) => r.json())
+            .catch(() => null),
         ]);
 
         const displayName = (apiData && apiData.profile && (apiData.profile.name || apiData.profile.englishName)) || 'BoBo Jhong';
