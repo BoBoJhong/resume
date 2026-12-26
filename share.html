@@ -126,7 +126,7 @@
       return `https://line.me/R/share?text=${encodeURIComponent(text)}`;
     }
 
-    function buildDarkFlexCard(data, liffId) {
+    function buildIceBlueFlexCard(data, liffId) {
       const p = (data && data.profile) || {};
       const skills = (data && data.skills) || [];
       const contacts = (data && data.contacts) || [];
@@ -149,7 +149,7 @@
             height: '66px',
             cornerRadius: '18px',
             borderWidth: '2px',
-            borderColor: '#10B981',
+            borderColor: '#3B82F6',
             flex: 0,
             contents: [{ type: 'image', url: avatarHttpsUrl, size: 'full', aspectRatio: '1:1', aspectMode: 'cover' }],
           }
@@ -159,44 +159,44 @@
             width: '62px',
             height: '62px',
             cornerRadius: '18px',
-            backgroundColor: '#0F1B2D',
+            backgroundColor: '#DBEAFE',
             borderWidth: '2px',
-            borderColor: '#38BDF8',
+            borderColor: '#93C5FD',
             justifyContent: 'center',
             alignItems: 'center',
             flex: 0,
-            contents: [{ type: 'text', text: initialLetter, color: '#34D399', size: 'xxl', weight: 'bold', align: 'center' }],
+            contents: [{ type: 'text', text: initialLetter, color: '#1D4ED8', size: 'xxl', weight: 'bold', align: 'center' }],
           };
 
       const headerTextCols = [
-        { type: 'text', text: 'PORTFOLIO & RESUME', color: '#34D399', size: 'xxs', weight: 'bold' },
-        { type: 'text', text: displayName, color: '#F8FAFC', size: 'xl', weight: 'bold', wrap: true, margin: 'xs' },
+        { type: 'text', text: 'PORTFOLIO & RESUME', color: '#2563EB', size: 'xxs', weight: 'bold' },
+        { type: 'text', text: displayName, color: '#0F172A', size: 'xl', weight: 'bold', wrap: true, margin: 'xs' },
       ];
       if (enName && enName !== displayName) {
-        headerTextCols.push({ type: 'text', text: enName, color: '#94A3B8', size: 'xs', wrap: true });
+        headerTextCols.push({ type: 'text', text: enName, color: '#64748B', size: 'xs', wrap: true });
       }
 
       const bodyContents = [
-        { type: 'text', text: title, color: '#38BDF8', size: 'md', weight: 'bold', wrap: true },
+        { type: 'text', text: title, color: '#1D4ED8', size: 'md', weight: 'bold', wrap: true },
       ];
 
       const metaBits = [];
       if (status) metaBits.push(`● ${status}`);
       if (location) metaBits.push(`📍 ${location}`);
       if (metaBits.length > 0) {
-        bodyContents.push({ type: 'text', text: metaBits.join('  ·  '), color: '#34D399', size: 'xs', weight: 'bold', wrap: true, margin: 'sm' });
+        bodyContents.push({ type: 'text', text: metaBits.join('  ·  '), color: '#059669', size: 'xs', weight: 'bold', wrap: true, margin: 'sm' });
       }
 
       bodyContents.push({
         type: 'box',
         layout: 'vertical',
-        backgroundColor: '#162033',
+        backgroundColor: '#F8FAFC',
         borderWidth: '1px',
-        borderColor: '#24324B',
+        borderColor: '#E2E8F0',
         cornerRadius: '12px',
         paddingAll: '12px',
         margin: 'md',
-        contents: [{ type: 'text', text: tagline, color: '#CBD5E1', size: 'sm', wrap: true, maxLines: 4 }],
+        contents: [{ type: 'text', text: tagline, color: '#334155', size: 'sm', wrap: true, maxLines: 4 }],
       });
 
       const topSkills = [];
@@ -216,16 +216,16 @@
             contents: rowItems.map((sk) => ({
               type: 'box',
               layout: 'vertical',
-              backgroundColor: '#1E293B',
+              backgroundColor: '#EFF6FF',
               borderWidth: '1px',
-              borderColor: '#334155',
+              borderColor: '#BFDBFE',
               cornerRadius: '8px',
               paddingTop: '4px',
               paddingBottom: '4px',
               paddingStart: '6px',
               paddingEnd: '6px',
               flex: 1,
-              contents: [{ type: 'text', text: sk, color: '#93C5FD', size: 'xxs', align: 'center', weight: 'bold', maxLines: 1 }],
+              contents: [{ type: 'text', text: sk, color: '#1E40AF', size: 'xxs', align: 'center', weight: 'bold', maxLines: 1 }],
             })),
           });
         });
@@ -237,8 +237,8 @@
           layout: 'horizontal',
           spacing: 'sm',
           contents: [
-            { type: 'button', style: 'primary', color: '#10B981', height: 'sm', flex: 1, action: { type: 'uri', label: '🌐 個人首頁', uri: SITE_URL } },
-            { type: 'button', style: 'primary', color: '#1E293B', height: 'sm', flex: 1, action: { type: 'uri', label: '👤 完整簡歷', uri: aboutUrl } },
+            { type: 'button', style: 'primary', color: '#2563EB', height: 'sm', flex: 1, action: { type: 'uri', label: '🌐 個人首頁', uri: SITE_URL } },
+            { type: 'button', style: 'secondary', height: 'sm', flex: 1, action: { type: 'uri', label: '👤 完整簡歷', uri: aboutUrl } },
           ],
         },
       ];
@@ -247,7 +247,7 @@
         footerContents.push({
           type: 'button',
           style: 'primary',
-          color: '#0284C7',
+          color: '#0EA5E9',
           height: 'sm',
           action: { type: 'uri', label: '📤 轉傳這張名片', uri: `https://liff.line.me/${encodeURIComponent(liffId)}` },
         });
@@ -265,7 +265,7 @@
           contents: validContacts.map((c) => ({
             type: 'button',
             style: 'link',
-            color: '#94A3B8',
+            color: '#475569',
             height: 'sm',
             flex: 1,
             action: { type: 'uri', label: safeText(c.label || '聯絡', 12, '聯絡'), uri: c.url.trim() },
@@ -280,9 +280,9 @@
           type: 'bubble',
           size: 'mega',
           styles: {
-            header: { backgroundColor: '#090E1A' },
-            body: { backgroundColor: '#0F172A', separator: true, separatorColor: '#1E293B' },
-            footer: { backgroundColor: '#0B1220', separator: true, separatorColor: '#1E293B' },
+            header: { backgroundColor: '#EFF6FF' },
+            body: { backgroundColor: '#FFFFFF', separator: true, separatorColor: '#E2E8F0' },
+            footer: { backgroundColor: '#F8FAFC', separator: true, separatorColor: '#E2E8F0' },
           },
           header: {
             type: 'box',
@@ -337,7 +337,7 @@
 
         const displayName = (apiData && apiData.profile && (apiData.profile.name || apiData.profile.englishName)) || 'BoBo Jhong';
         document.getElementById('fallback-link').href = buildLinkShareUrl(displayName);
-        cachedFlexMessage = buildDarkFlexCard(apiData, liffId);
+        cachedFlexMessage = buildIceBlueFlexCard(apiData, liffId);
 
         if (!liff.isLoggedIn()) {
           liff.login();
