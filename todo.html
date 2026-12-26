@@ -2,203 +2,156 @@
 <html lang="zh-Hant">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
-  <meta name="theme-color" content="#223042" />
+  <meta name="theme-color" content="#1F2D3F" />
   <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
   <title>待辦清單 | BoBo Agent</title>
   <script charset="utf-8" src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
   <style>
     :root {
-      --ti-dark: #1E2A3A;
+      --ti-deep: #182331;
       --ti-mid: #223042;
-      --ti-light: #2B3D54;
+      --ti-light: #2E425B;
       --ti-silver: #9FB4CE;
       --ti-tint: #E7ECF2;
       --bg: #F6F5F2;
       --card: #FDFCFA;
-      --dock: #EFECE7;
+      --dock: #ECE9E2;
       --border: #E6E3DC;
-      --ink: #27272A;
+      --ink: #1F2329;
       --muted: #78716C;
       --danger: #DC2626;
-      --ok: #10B981;
-    }
-    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-    [hidden] { display: none !important; }
-    body {
-      margin: 0;
-      min-height: 100vh;
-      font-family: -apple-system, BlinkMacSystemFont, "Inter", "Noto Sans TC", sans-serif;
-      background: var(--bg);
-      color: var(--ink);
-      padding-bottom: calc(28px + env(safe-area-inset-bottom));
+      --accent: #7DD3FC;
     }
 
-    /* 頂部蘋果鈦藍表頭 */
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    [hidden] { display: none !important; }
+
+    body {
+      margin: 0;
+      min-height: 100dvh;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Noto Sans TC", sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      padding-bottom: calc(96px + env(safe-area-inset-bottom));
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Apple Blue Titanium 精緻表頭 ＋ SVG 環形進度 */
     .hero {
-      background: linear-gradient(145deg, #223042 0%, #2B3D54 55%, #1E2A3A 100%);
+      background: linear-gradient(145deg, #223042 0%, #2B3D54 54%, #1A2535 100%);
       color: #F8FAFC;
-      padding: calc(18px + env(safe-area-inset-top)) 18px 20px;
+      padding: calc(16px + env(safe-area-inset-top)) 18px 22px;
       position: sticky;
       top: 0;
       z-index: 20;
-      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.14);
+      box-shadow: 0 10px 28px rgba(15, 23, 42, 0.14);
+    }
+    .hero-inner {
+      max-width: 540px;
+      margin: 0 auto;
     }
     .hero-top {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 10px;
-      max-width: 560px;
-      margin: 0 auto;
     }
-    .kicker {
+    .nav-switch {
+      display: inline-flex;
+      background: rgba(15, 23, 42, 0.42);
+      border: 1px solid rgba(159, 180, 206, 0.24);
+      border-radius: 999px;
+      padding: 3px;
+      gap: 2px;
+    }
+    .nav-item {
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      color: #B8C8DB;
+      text-decoration: none;
+    }
+    .nav-item.is-active {
+      background: #F6F5F2;
+      color: #1E2A3A;
+    }
+    .icon-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: 1px solid rgba(159, 180, 206, 0.28);
+      background: rgba(15, 23, 42, 0.4);
+      color: #E8EEF5;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .hero-summary {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 16px;
+      gap: 14px;
+    }
+    .hero-kicker {
       font-size: 11px;
       font-weight: 700;
-      letter-spacing: 0.1em;
+      letter-spacing: 0.08em;
       color: var(--ti-silver);
-      text-transform: uppercase;
     }
-    .hero h1 {
+    .hero-title {
       margin: 3px 0 0;
-      font-size: 22px;
+      font-size: 24px;
       font-weight: 800;
       letter-spacing: -0.02em;
     }
-    .hero-actions {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-    .pill-link {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      padding: 6px 11px;
-      border-radius: 999px;
-      background: rgba(255, 255, 255, 0.1);
-      border: 1px solid rgba(159, 180, 206, 0.32);
-      color: #E8EEF5;
-      font-size: 12px;
-      font-weight: 600;
-      text-decoration: none;
-      cursor: pointer;
-    }
-    .progress-wrap {
-      max-width: 560px;
-      margin: 14px auto 0;
-    }
-    .progress-meta {
-      display: flex;
-      justify-content: space-between;
-      font-size: 12px;
+    .hero-sub {
+      margin: 4px 0 0;
+      font-size: 12.5px;
       color: #CBD5E1;
-      margin-bottom: 6px;
     }
-    .progress-bar {
-      height: 5px;
-      border-radius: 999px;
-      background: rgba(255, 255, 255, 0.14);
-      overflow: hidden;
+
+    /* SVG 環形進度圈 */
+    .ring-box {
+      position: relative;
+      width: 58px;
+      height: 58px;
+      flex-shrink: 0;
     }
-    .progress-fill {
-      height: 100%;
-      width: 0%;
-      background: linear-gradient(90deg, #7DD3FC, #4ADE80);
-      border-radius: 999px;
-      transition: width 0.35s ease;
+    .ring-box svg { transform: rotate(-90deg); }
+    .ring-bg { fill: none; stroke: rgba(255, 255, 255, 0.14); stroke-width: 5; }
+    .ring-fg {
+      fill: none;
+      stroke: #7DD3FC;
+      stroke-width: 5;
+      stroke-linecap: round;
+      stroke-dasharray: 144.5;
+      stroke-dashoffset: 144.5;
+      transition: stroke-dashoffset 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .ring-label {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      font-weight: 800;
+      color: #F8FAFC;
     }
 
     .container {
-      max-width: 560px;
+      max-width: 540px;
       margin: 0 auto;
       padding: 16px 16px 0;
     }
 
-    /* Bento 卡片 */
-    .bento {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 14px;
-      margin-bottom: 14px;
-      box-shadow: 0 2px 10px rgba(28, 25, 23, 0.03);
-    }
-
-    /* 新增表單 */
-    .add-row {
-      display: flex;
-      gap: 8px;
-    }
-    .add-input {
-      flex: 1;
-      border: 1px solid #DDD9D0;
-      background: #F6F5F2;
-      border-radius: 10px;
-      padding: 11px 12px;
-      font-size: 15px;
-      color: var(--ink);
-      outline: none;
-    }
-    .add-input:focus {
-      border-color: var(--ti-light);
-      background: #FFFFFF;
-    }
-    .add-btn {
-      border: 0;
-      border-radius: 10px;
-      padding: 0 16px;
-      background: linear-gradient(135deg, #223042, #2E425B);
-      color: #F8FAFC;
-      font-size: 14px;
-      font-weight: 700;
-      cursor: pointer;
-      white-space: nowrap;
-    }
-    .add-btn:disabled { opacity: 0.5; cursor: not-allowed; }
-    .add-meta {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      margin-top: 10px;
-      flex-wrap: wrap;
-    }
-    .prio-group {
-      display: inline-flex;
-      gap: 6px;
-    }
-    .prio-btn {
-      border: 1px solid var(--border);
-      background: #F2F0EC;
-      color: #57534E;
-      border-radius: 8px;
-      padding: 5px 10px;
-      font-size: 12px;
-      font-weight: 600;
-      cursor: pointer;
-    }
-    .prio-btn.is-active {
-      background: var(--ti-mid);
-      border-color: var(--ti-mid);
-      color: #F8FAFC;
-    }
-    .prio-btn.is-active[data-prio="high"] {
-      background: #991B1B;
-      border-color: #991B1B;
-    }
-    .date-input {
-      border: 1px solid var(--border);
-      background: #F2F0EC;
-      color: #44403C;
-      border-radius: 8px;
-      padding: 4px 8px;
-      font-size: 12px;
-      font-family: inherit;
-    }
-
-    /* 篩選列 */
+    /* 分段篩選列 */
     .filter-bar {
       display: flex;
       align-items: center;
@@ -209,8 +162,8 @@
     .seg {
       display: inline-flex;
       background: var(--dock);
-      border: 1px solid #E4E0D8;
-      border-radius: 10px;
+      border: 1px solid #E2DFD7;
+      border-radius: 12px;
       padding: 3px;
       gap: 2px;
     }
@@ -218,18 +171,19 @@
       border: 0;
       background: transparent;
       color: var(--muted);
-      font-size: 12px;
+      font-size: 12.5px;
       font-weight: 700;
-      padding: 6px 12px;
-      border-radius: 8px;
+      padding: 6px 13px;
+      border-radius: 9px;
       cursor: pointer;
+      transition: all 0.15s ease;
     }
     .seg-btn.is-active {
       background: var(--card);
       color: var(--ti-mid);
-      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.06);
+      box-shadow: 0 2px 6px rgba(28, 25, 23, 0.07);
     }
-    .text-btn {
+    .clear-btn {
       border: 0;
       background: transparent;
       color: var(--muted);
@@ -238,222 +192,346 @@
       cursor: pointer;
       padding: 6px 8px;
     }
-    .text-btn:hover { color: var(--danger); }
+    .clear-btn:hover { color: var(--danger); }
 
-    /* 待辦項目 */
+    /* Things 3 風格任務清單卡片 */
     .todo-list {
       display: flex;
       flex-direction: column;
-      gap: 8px;
+      gap: 9px;
     }
     .todo-item {
+      position: relative;
       display: flex;
       align-items: flex-start;
-      gap: 11px;
+      gap: 12px;
       background: var(--card);
       border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 12px 12px;
-      transition: opacity 0.2s ease, transform 0.15s ease;
+      border-radius: 15px;
+      padding: 13px 13px 13px 14px;
+      box-shadow: 0 2px 8px rgba(28, 25, 23, 0.03);
+      transition: transform 0.14s ease, opacity 0.2s ease, background 0.2s ease;
     }
-    .todo-item.is-done {
-      opacity: 0.62;
-      background: #F2F0EC;
-    }
-    .check-btn {
-      width: 22px;
-      height: 22px;
-      min-width: 22px;
-      border-radius: 7px;
-      border: 2px solid #94A3B8;
+    .todo-item::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 12px;
+      bottom: 12px;
+      width: 3px;
+      border-radius: 0 3px 3px 0;
       background: transparent;
+    }
+    .todo-item[data-prio="high"]:not(.is-done)::before { background: #DC2626; }
+    .todo-item[data-prio="medium"]:not(.is-done)::before { background: #2B3D54; }
+    .todo-item.is-done {
+      opacity: 0.56;
+      background: #F1EFEA;
+      box-shadow: none;
+    }
+
+    .check-btn {
+      width: 24px;
+      height: 24px;
+      min-width: 24px;
+      border-radius: 8px;
+      border: 2px solid #CBD5E1;
+      background: #FFFFFF;
       display: inline-flex;
       align-items: center;
       justify-content: center;
       cursor: pointer;
       margin-top: 1px;
-      color: #FFFFFF;
-      font-size: 13px;
-      font-weight: 800;
       padding: 0;
+      transition: all 0.16s ease;
     }
+    .todo-item[data-prio="high"]:not(.is-done) .check-btn { border-color: #DC2626; }
     .todo-item.is-done .check-btn {
       background: var(--ti-mid);
       border-color: var(--ti-mid);
     }
-    .todo-item[data-prio="high"]:not(.is-done) .check-btn {
-      border-color: #DC2626;
-    }
+
     .todo-body { flex: 1; min-width: 0; }
     .todo-text {
       font-size: 15px;
+      font-weight: 500;
       line-height: 1.45;
+      color: var(--ink);
       word-break: break-word;
     }
     .todo-item.is-done .todo-text {
       text-decoration: line-through;
       color: var(--muted);
     }
-    .todo-sub {
+    .todo-meta {
       display: flex;
       align-items: center;
-      gap: 6px;
-      margin-top: 5px;
+      gap: 7px;
+      margin-top: 6px;
+      flex-wrap: wrap;
       font-size: 11px;
       color: var(--muted);
-      flex-wrap: wrap;
     }
-    .tag {
+    .pill-tag {
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 10.5px;
+      font-weight: 700;
+    }
+    .pill-high { background: #FEE2E2; color: #991B1B; }
+    .pill-medium { background: var(--ti-tint); color: var(--ti-mid); }
+    .pill-low { background: #EFECE7; color: #57534E; }
+    .due-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
       padding: 2px 7px;
       border-radius: 999px;
-      font-weight: 700;
-      font-size: 10px;
+      background: #F2F0EC;
+      color: #44403C;
+      font-weight: 600;
     }
-    .tag-high { background: #FEE2E2; color: #991B1B; }
-    .tag-medium { background: var(--ti-tint); color: var(--ti-mid); }
-    .tag-low { background: #EFECE7; color: #57534E; }
     .del-btn {
       border: 0;
       background: transparent;
-      color: #A8A29E;
-      font-size: 16px;
-      padding: 2px 6px;
+      color: #B4AFA8;
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
       cursor: pointer;
-      line-height: 1;
     }
-    .del-btn:hover { color: var(--danger); }
+    .del-btn:hover { color: var(--danger); background: #FEE2E2; }
 
-    /* 狀態 / 驗證 / 設定卡 */
-    .state-card {
+    /* 底部懸浮新增列（隨時順手新增，免捲回頂部！） */
+    .floating-dock {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 30;
+      padding: 10px 14px calc(12px + env(safe-area-inset-bottom));
+      background: linear-gradient(180deg, rgba(246, 245, 242, 0) 0%, rgba(246, 245, 242, 0.94) 24%, #F6F5F2 100%);
+    }
+    .dock-inner {
+      max-width: 540px;
+      margin: 0 auto;
+      background: var(--card);
+      border: 1px solid #DFDCD4;
+      border-radius: 18px;
+      padding: 8px 10px;
+      box-shadow: 0 12px 32px rgba(28, 25, 23, 0.12);
+    }
+    .dock-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .dock-input {
+      flex: 1;
+      border: 0;
+      background: transparent;
+      font-size: 16px;
+      color: var(--ink);
+      padding: 6px 6px;
+      outline: none;
+    }
+    .dock-input::placeholder { color: #A8A29E; }
+    .dock-submit {
+      height: 36px;
+      padding: 0 16px;
+      border: 0;
+      border-radius: 11px;
+      background: linear-gradient(135deg, #223042, #2E425B);
+      color: #F8FAFC;
+      font-size: 13.5px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .dock-submit:disabled { opacity: 0.45; }
+    .dock-options {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-top: 6px;
+      padding-top: 7px;
+      border-top: 1px solid #F0EDE6;
+      flex-wrap: wrap;
+    }
+    .chip-group { display: inline-flex; gap: 5px; }
+    .opt-chip {
+      border: 1px solid var(--border);
+      background: #F4F2EE;
+      color: #57534E;
+      border-radius: 8px;
+      padding: 4px 9px;
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .opt-chip.is-active {
+      background: var(--ti-mid);
+      border-color: var(--ti-mid);
+      color: #F8FAFC;
+    }
+    .opt-chip.is-active[data-prio="high"] {
+      background: #991B1B;
+      border-color: #991B1B;
+    }
+    .date-picker {
+      border: 1px solid var(--border);
+      background: #F4F2EE;
+      color: #44403C;
+      border-radius: 8px;
+      padding: 3px 7px;
+      font-size: 11.5px;
+      font-family: inherit;
+    }
+
+    .bento {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 24px 18px;
       text-align: center;
-      padding: 28px 18px;
       color: var(--muted);
       font-size: 14px;
-      line-height: 1.65;
+      line-height: 1.6;
     }
-    .state-card strong { color: var(--ink); display: block; margin-bottom: 6px; font-size: 15px; }
+    .bento strong { display: block; color: var(--ink); font-size: 15px; margin-bottom: 5px; }
+
     .setup-box {
       display: flex;
       flex-direction: column;
-      gap: 10px;
+      gap: 9px;
       text-align: left;
       margin-top: 12px;
     }
     .setup-box label { font-size: 12px; font-weight: 700; color: var(--ti-mid); }
     .setup-box input {
       width: 100%;
-      padding: 10px 12px;
-      border-radius: 9px;
+      padding: 9px 11px;
       border: 1px solid #CBD5E1;
-      font-size: 13px;
+      border-radius: 9px;
+      font-size: 16px;
     }
+
     .toast {
       position: fixed;
+      top: calc(64px + env(safe-area-inset-top));
       left: 50%;
-      bottom: calc(20px + env(safe-area-inset-bottom));
       transform: translateX(-50%);
       background: #1E2A3A;
       color: #F8FAFC;
-      padding: 9px 16px;
+      padding: 8px 16px;
       border-radius: 999px;
-      font-size: 13px;
+      font-size: 12.5px;
       font-weight: 600;
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
-      z-index: 50;
-    }
-    .footer-tip {
-      text-align: center;
-      font-size: 11px;
-      color: #9A968E;
-      margin-top: 18px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.24);
+      z-index: 60;
     }
   </style>
 </head>
 <body>
   <header class="hero">
-    <div class="hero-top">
-      <div>
-        <div class="kicker">PERSONAL TASK OS</div>
-        <h1>待辦清單</h1>
+    <div class="hero-inner">
+      <div class="hero-top">
+        <div class="nav-switch">
+          <span class="nav-item is-active">待辦清單</span>
+          <a class="nav-item" id="go-avatar-link" href="https://liff.line.me/2013446475-ivPQKsXc">虛擬助手</a>
+        </div>
+        <button type="button" class="icon-btn" id="settings-btn" title="連線設定" aria-label="連線設定">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        </button>
       </div>
-      <div class="hero-actions">
-        <a class="pill-link" id="go-avatar-link" href="https://liff.line.me/2013446475-ivPQKsXc">✦ 虛擬助手</a>
-        <button type="button" class="pill-link" id="settings-btn" title="連線設定">⚙</button>
+
+      <div class="hero-summary">
+        <div>
+          <div class="hero-kicker" id="today-label">PERSONAL TASKS</div>
+          <h1 class="hero-title" id="status-label">載入中...</h1>
+          <p class="hero-sub" id="count-label">正在同步雲端資料</p>
+        </div>
+        <div class="ring-box" aria-hidden="true">
+          <svg width="58" height="58" viewBox="0 0 58 58">
+            <circle class="ring-bg" cx="29" cy="29" r="23" />
+            <circle class="ring-fg" id="ring-fg" cx="29" cy="29" r="23" />
+          </svg>
+          <div class="ring-label" id="ring-pct">0%</div>
+        </div>
       </div>
-    </div>
-    <div class="progress-wrap">
-      <div class="progress-meta">
-        <span id="status-label">載入中...</span>
-        <span id="count-label">0 / 0</span>
-      </div>
-      <div class="progress-bar"><div class="progress-fill" id="progress-fill"></div></div>
     </div>
   </header>
 
   <main class="container">
-    <!-- 設定或驗證提示卡 -->
-    <section class="bento state-card" id="setup-card" hidden>
-      <strong id="setup-title">尚未設定 Bot API 網址</strong>
-      <div id="setup-desc">請貼上你的 LINE Bot GAS Web App（/exec）網址與此頁的 LIFF ID。</div>
+    <section class="bento" id="setup-card" hidden>
+      <strong>連線設定</strong>
+      <div>確認你的 Bot GAS Web App 網址與 LIFF ID。</div>
       <div class="setup-box">
-        <label for="cfg-api">Bot GAS Web App 網址（https://script.google.com/macros/s/.../exec）</label>
+        <label for="cfg-api">Bot GAS Web App 網址（/exec）</label>
         <input id="cfg-api" type="url" placeholder="https://script.google.com/macros/s/.../exec" />
-        <label for="cfg-liff">待辦清單 LIFF ID（例如 2013446475-xxxxxxxx）</label>
-        <input id="cfg-liff" type="text" placeholder="2013446475-xxxxxxxx" />
-        <button type="button" class="add-btn" id="save-cfg-btn" style="height:40px;">儲存並連線</button>
+        <label for="cfg-liff">待辦清單 LIFF ID</label>
+        <input id="cfg-liff" type="text" placeholder="2013446475-8o07Tp4b" />
+        <button type="button" class="dock-submit" id="save-cfg-btn" style="height:40px;">儲存並重新連線</button>
       </div>
     </section>
 
-    <!-- 錯誤提示 -->
-    <section class="bento state-card" id="error-card" hidden>
+    <section class="bento" id="error-card" hidden>
       <strong id="error-title">無法載入</strong>
       <div id="error-desc"></div>
-      <div style="margin-top:12px;">
-        <button type="button" class="add-btn" id="retry-btn" style="height:36px;">重新嘗試</button>
+      <div style="margin-top:14px;">
+        <button type="button" class="dock-submit" id="retry-btn">重新嘗試</button>
       </div>
     </section>
 
-    <!-- 主內容 -->
     <div id="app-main" hidden>
-      <section class="bento">
-        <div class="add-row">
-          <input id="todo-input" class="add-input" type="text" placeholder="記一件待辦事項..." maxlength="200" />
-          <button id="add-btn" class="add-btn" type="button">新增</button>
-        </div>
-        <div class="add-meta">
-          <div class="prio-group" id="prio-group">
-            <button type="button" class="prio-btn" data-prio="high">高優先</button>
-            <button type="button" class="prio-btn is-active" data-prio="medium">一般</button>
-            <button type="button" class="prio-btn" data-prio="low">低</button>
-          </div>
-          <input id="due-input" class="date-input" type="date" aria-label="截止日期" />
-        </div>
-      </section>
-
       <div class="filter-bar">
         <div class="seg" id="filter-seg">
           <button type="button" class="seg-btn is-active" data-filter="pending">進行中</button>
           <button type="button" class="seg-btn" data-filter="done">已完成</button>
           <button type="button" class="seg-btn" data-filter="all">全部</button>
         </div>
-        <button type="button" class="text-btn" id="clear-done-btn">清除已完成</button>
+        <button type="button" class="clear-btn" id="clear-done-btn">清除已完成</button>
       </div>
 
       <section class="todo-list" id="todo-list"></section>
-
-      <p class="footer-tip">小技巧：在 LINE 1v1 打「+ 事項」或請 3D 秘書「幫我記待辦」都會即時同步到這裡</p>
     </div>
   </main>
+
+  <!-- 底部懸浮快記列 -->
+  <div class="floating-dock" id="floating-dock" hidden>
+    <div class="dock-inner">
+      <div class="dock-row">
+        <input id="todo-input" class="dock-input" type="text" placeholder="新增待辦事項..." maxlength="200" />
+        <button id="add-btn" class="dock-submit" type="button">加入</button>
+      </div>
+      <div class="dock-options">
+        <div class="chip-group" id="prio-group">
+          <button type="button" class="opt-chip" data-prio="high">高優先</button>
+          <button type="button" class="opt-chip is-active" data-prio="medium">一般</button>
+          <button type="button" class="opt-chip" data-prio="low">低</button>
+        </div>
+        <div class="chip-group">
+          <button type="button" class="opt-chip" id="quick-today">今天</button>
+          <button type="button" class="opt-chip" id="quick-tomorrow">明天</button>
+          <input id="due-input" class="date-picker" type="date" aria-label="截止日期" />
+        </div>
+      </div>
+    </div>
+  </div>
 
   <div class="toast" id="toast" hidden></div>
 
   <script>
-    // ==================== 設定區（建好 LIFF 後可填在這裡，之後免手動輸入） ====================
     const DEFAULT_BOT_API_URL = 'https://script.google.com/macros/s/AKfycbyfqgzqK59PCgDyH-cUBFoNmNmzujyR_KuxO1NlM-ifKOkCtfppwAse50qKnPQD6faL0Q/exec';
     const DEFAULT_LIFF_ID = '2013446475-8o07Tp4b';
 
     const STORAGE_API_KEY = 'BOBO_BOT_API_URL_V1';
     const STORAGE_TODO_LIFF_KEY = 'BOBO_TODO_LIFF_ID_V1';
+    const RING_CIRCUMFERENCE = 2 * Math.PI * 23;
 
     let botApiUrl = '';
     let liffId = '';
@@ -461,6 +539,19 @@
     let todos = [];
     let activeFilter = 'pending';
     let selectedPrio = 'medium';
+
+    // 顯示今天日期
+    (function initTodayHeader() {
+      const now = new Date();
+      const weekdays = ['週日', '週一', '週二', '週三', '週四', '週五', '週六'];
+      document.getElementById('today-label').textContent =
+        `${now.getFullYear()}.${String(now.getMonth() + 1).padStart(2, '0')}.${String(now.getDate()).padStart(2, '0')} · ${weekdays[now.getDay()]}`;
+    })();
+
+    function formatOffsetDate(days) {
+      const d = new Date(Date.now() + days * 86400000);
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
 
     function showToast(msg) {
       const el = document.getElementById('toast');
@@ -479,7 +570,6 @@
 
       botApiUrl = qApi || DEFAULT_BOT_API_URL || localStorage.getItem(STORAGE_API_KEY) || '';
       liffId = qLiff || DEFAULT_LIFF_ID || localStorage.getItem(STORAGE_TODO_LIFF_KEY) || '';
-
       document.getElementById('cfg-api').value = botApiUrl;
       document.getElementById('cfg-liff').value = liffId;
     }
@@ -488,11 +578,7 @@
       const res = await fetch(botApiUrl, {
         method: 'POST',
         headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify({
-          appAction: appAction,
-          accessToken: liffAccessToken,
-          ...(extra || {}),
-        }),
+        body: JSON.stringify({ appAction, accessToken: liffAccessToken, ...(extra || {}) }),
       });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json();
@@ -510,9 +596,12 @@
       const pct = todos.length > 0 ? Math.round((doneCount / todos.length) * 100) : 0;
 
       document.getElementById('status-label').textContent =
-        pendingCount === 0 ? '全部完成了，太棒了' : `還有 ${pendingCount} 件待處理`;
-      document.getElementById('count-label').textContent = `${doneCount} / ${todos.length}`;
-      document.getElementById('progress-fill').style.width = `${pct}%`;
+        todos.length === 0 ? '清單很清爽' : pendingCount === 0 ? '今日全部完成' : `${pendingCount} 件待處理`;
+      document.getElementById('count-label').textContent =
+        todos.length === 0 ? '點下方輸入或對 Nova 說「幫我記待辦」' : `已完成 ${doneCount} / 共 ${todos.length} 件`;
+
+      document.getElementById('ring-pct').textContent = `${pct}%`;
+      document.getElementById('ring-fg').style.strokeDashoffset = String(RING_CIRCUMFERENCE * (1 - pct / 100));
 
       const listEl = document.getElementById('todo-list');
       listEl.textContent = '';
@@ -525,11 +614,11 @@
 
       if (visible.length === 0) {
         const empty = document.createElement('div');
-        empty.className = 'bento state-card';
+        empty.className = 'bento';
         empty.innerHTML =
           activeFilter === 'done'
-            ? '<strong>還沒有已完成的項目</strong>勾選待辦後就會出現在這裡。'
-            : '<strong>目前沒有待辦事項</strong>在上方輸入，或在 LINE 直接打「+ 事項」即可新增。';
+            ? '<strong>還沒有已完成的項目</strong>勾選待辦後就會歸檔在這裡。'
+            : '<strong>目前沒有進行中的待辦</strong>直接在下方新增，或在 LINE 聊天室打「+ 事項」都會同步進來。';
         listEl.appendChild(empty);
         return;
       }
@@ -544,7 +633,9 @@
         const chk = document.createElement('button');
         chk.type = 'button';
         chk.className = 'check-btn';
-        chk.textContent = item.done ? '✓' : '';
+        chk.innerHTML = item.done
+          ? '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#F8FAFC" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>'
+          : '';
         chk.setAttribute('aria-label', item.done ? '標記為未完成' : '標記為完成');
         chk.addEventListener('click', () => toggleItem(item.id));
 
@@ -555,31 +646,32 @@
         txt.className = 'todo-text';
         txt.textContent = item.text;
 
-        const sub = document.createElement('div');
-        sub.className = 'todo-sub';
+        const meta = document.createElement('div');
+        meta.className = 'todo-meta';
 
         const tag = document.createElement('span');
-        tag.className = `tag tag-${item.priority || 'medium'}`;
+        tag.className = `pill-tag pill-${item.priority || 'medium'}`;
         tag.textContent = prioLabel[item.priority] || '一般';
-        sub.appendChild(tag);
+        meta.appendChild(tag);
 
         if (item.dueDate) {
           const due = document.createElement('span');
-          due.textContent = `📅 ${item.dueDate}`;
-          sub.appendChild(due);
+          due.className = 'due-pill';
+          due.textContent = item.dueDate;
+          meta.appendChild(due);
         }
         if (item.createdAt) {
           const ct = document.createElement('span');
-          ct.textContent = item.createdAt;
-          sub.appendChild(ct);
+          ct.textContent = item.createdAt.slice(5);
+          meta.appendChild(ct);
         }
 
-        body.append(txt, sub);
+        body.append(txt, meta);
 
         const del = document.createElement('button');
         del.type = 'button';
         del.className = 'del-btn';
-        del.textContent = '×';
+        del.innerHTML = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>';
         del.setAttribute('aria-label', '刪除');
         del.addEventListener('click', () => deleteItem(item.id));
 
@@ -597,16 +689,12 @@
       const btn = document.getElementById('add-btn');
       btn.disabled = true;
       try {
-        const res = await callApi('todo_add', {
-          text: text,
-          priority: selectedPrio,
-          dueDate: dueEl.value || '',
-        });
+        const res = await callApi('todo_add', { text, priority: selectedPrio, dueDate: dueEl.value || '' });
         todos = res.todos || [];
         input.value = '';
         dueEl.value = '';
         renderTodos();
-        showToast('已新增待辦');
+        showToast('已加入待辦');
       } catch (err) {
         showToast(err.message);
       } finally {
@@ -616,12 +704,9 @@
 
     async function toggleItem(id) {
       const target = todos.find((t) => t.id === id);
-      if (target) {
-        target.done = !target.done;
-        renderTodos();
-      }
+      if (target) { target.done = !target.done; renderTodos(); }
       try {
-        const res = await callApi('todo_toggle', { id: id });
+        const res = await callApi('todo_toggle', { id });
         todos = res.todos || todos;
         renderTodos();
       } catch (err) {
@@ -634,7 +719,7 @@
       todos = todos.filter((t) => t.id !== id);
       renderTodos();
       try {
-        const res = await callApi('todo_delete', { id: id });
+        const res = await callApi('todo_delete', { id });
         todos = res.todos || todos;
         renderTodos();
         showToast('已刪除');
@@ -646,15 +731,12 @@
 
     async function clearDone() {
       const doneCount = todos.filter((t) => t.done).length;
-      if (doneCount === 0) {
-        showToast('沒有已完成的項目');
-        return;
-      }
+      if (doneCount === 0) { showToast('沒有已完成的項目'); return; }
       try {
         const res = await callApi('todo_clear_done');
         todos = res.todos || [];
         renderTodos();
-        showToast(`已清除 ${res.removed || doneCount} 項已完成待辦`);
+        showToast(`已清除 ${res.removed || doneCount} 項已完成`);
       } catch (err) {
         showToast(err.message);
       }
@@ -668,6 +750,7 @@
 
     function showError(title, desc) {
       document.getElementById('app-main').hidden = true;
+      document.getElementById('floating-dock').hidden = true;
       document.getElementById('setup-card').hidden = true;
       document.getElementById('error-title').textContent = title;
       document.getElementById('error-desc').textContent = desc;
@@ -681,41 +764,33 @@
 
       if (!botApiUrl || !liffId) {
         document.getElementById('app-main').hidden = true;
+        document.getElementById('floating-dock').hidden = true;
         document.getElementById('setup-card').hidden = false;
-        document.getElementById('status-label').textContent = '等待初始設定';
+        document.getElementById('status-label').textContent = '尚未設定';
         return;
       }
 
       document.getElementById('setup-card').hidden = true;
-      document.getElementById('status-label').textContent = '正在驗證 LINE 身分...';
+      document.getElementById('status-label').textContent = '驗證中...';
 
       try {
-        await liff.init({ liffId: liffId });
-        if (!liff.isLoggedIn()) {
-          liff.login();
-          return;
-        }
+        await liff.init({ liffId });
+        if (!liff.isLoggedIn()) { liff.login(); return; }
         liffAccessToken = liff.getAccessToken() || '';
-        if (!liffAccessToken) {
-          throw new Error('無法取得 LINE 存取憑證，請從 LINE 聊天室重新開啟。');
-        }
+        if (!liffAccessToken) throw new Error('無法取得 LINE 登入憑證，請從 LINE 重新開啟。');
 
         await refreshTodos();
         document.getElementById('app-main').hidden = false;
+        document.getElementById('floating-dock').hidden = false;
       } catch (err) {
         let msg = err && err.message ? err.message : String(err);
-        if (err && err.detectedUserId) {
-          msg += `\n\n偵測到的 LIFF userId：\n${err.detectedUserId}`;
-        }
+        if (err && err.detectedUserId) msg += `\n\n偵測到的 LIFF userId：\n${err.detectedUserId}`;
         showError('無法存取待辦清單', msg);
       }
     }
 
-    // 綁定互動事件
     document.getElementById('add-btn').addEventListener('click', addItem);
-    document.getElementById('todo-input').addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') addItem();
-    });
+    document.getElementById('todo-input').addEventListener('keydown', (e) => { if (e.key === 'Enter') addItem(); });
     document.getElementById('clear-done-btn').addEventListener('click', clearDone);
     document.getElementById('retry-btn').addEventListener('click', boot);
     document.getElementById('settings-btn').addEventListener('click', () => {
@@ -725,20 +800,24 @@
     document.getElementById('save-cfg-btn').addEventListener('click', () => {
       const a = document.getElementById('cfg-api').value.trim();
       const l = document.getElementById('cfg-liff').value.trim();
-      if (!a || !l) {
-        showToast('請填寫完整網址與 LIFF ID');
-        return;
-      }
+      if (!a || !l) { showToast('請填寫完整網址與 LIFF ID'); return; }
       localStorage.setItem(STORAGE_API_KEY, a);
       localStorage.setItem(STORAGE_TODO_LIFF_KEY, l);
       boot();
     });
 
+    document.getElementById('quick-today').addEventListener('click', () => {
+      document.getElementById('due-input').value = formatOffsetDate(0);
+    });
+    document.getElementById('quick-tomorrow').addEventListener('click', () => {
+      document.getElementById('due-input').value = formatOffsetDate(1);
+    });
+
     document.getElementById('prio-group').addEventListener('click', (e) => {
-      const btn = e.target.closest('.prio-btn');
+      const btn = e.target.closest('.opt-chip');
       if (!btn) return;
       selectedPrio = btn.dataset.prio;
-      document.querySelectorAll('.prio-btn').forEach((b) => b.classList.toggle('is-active', b === btn));
+      document.querySelectorAll('#prio-group .opt-chip').forEach((b) => b.classList.toggle('is-active', b === btn));
     });
 
     document.getElementById('filter-seg').addEventListener('click', (e) => {

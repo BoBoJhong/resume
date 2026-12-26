@@ -2,11 +2,11 @@
 <html lang="zh-Hant">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
-  <meta name="theme-color" content="#1B2738" />
+  <meta name="theme-color" content="#16202E" />
   <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
-  <title>虛擬助手 Nova | BoBo Agent</title>
+  <title>Nova · 虛擬助手</title>
   <script charset="utf-8" src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
   <script type="importmap">
     {
@@ -19,102 +19,110 @@
   </script>
   <style>
     :root {
-      --ti-dark: #1A2535;
-      --ti-mid: #223042;
-      --ti-light: #2B3D54;
-      --ti-silver: #9FB4CE;
-      --ti-glint: #7DD3FC;
-      --bg: #F6F5F2;
-      --card: #FDFCFA;
-      --border: #E6E3DC;
-      --ink: #27272A;
-      --muted: #78716C;
+      --bg-deep: #141E2B;
+      --bg-mid: #1F2E41;
+      --bg-glow: #2C415B;
+      --glass: rgba(16, 25, 38, 0.56);
+      --glass-strong: rgba(18, 28, 43, 0.78);
+      --glass-light: rgba(255, 255, 255, 0.085);
+      --border: rgba(159, 180, 206, 0.2);
+      --border-strong: rgba(125, 211, 252, 0.42);
+      --text: #F6F5F2;
+      --text-soft: #B8C8DB;
+      --text-muted: #849BB6;
+      --accent: #7DD3FC;
+      --accent-green: #4ADE80;
     }
+
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     [hidden] { display: none !important; }
+
     html, body {
       margin: 0;
       height: 100%;
       overflow: hidden;
-      font-family: -apple-system, BlinkMacSystemFont, "Inter", "Noto Sans TC", sans-serif;
-      background: #1B2738;
-      color: #F8FAFC;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Noto Sans TC", sans-serif;
+      background: var(--bg-deep);
+      color: var(--text);
+      -webkit-font-smoothing: antialiased;
     }
 
+    /* 全螢幕沉浸式單一色系舞台（告別上下兩截拼接感） */
     .app-shell {
-      display: flex;
-      flex-direction: column;
-      height: 100dvh;
-      max-width: 560px;
-      margin: 0 auto;
-      background: #1B2738;
-      position: relative;
-    }
-
-    /* 上半部：虛擬助手動態舞台 */
-    .stage-wrap {
-      position: relative;
-      height: 48%;
-      min-height: 290px;
-      background: radial-gradient(circle at 50% 42%, #2B3E54 0%, #1F2D3F 58%, #16202E 100%);
-      overflow: hidden;
-      flex-shrink: 0;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      user-select: none;
-    }
-
-    /* 2.5D 高精度多表情立繪舞台（極速載入、自然呼吸＋眨眼＋嘴型同步＋3D 微傾斜） */
-    .portrait-stage {
       position: relative;
       width: 100%;
-      height: 100%;
-      display: flex;
-      align-items: flex-end;
-      justify-content: center;
-      perspective: 900px;
-      cursor: pointer;
+      max-width: 540px;
+      height: 100dvh;
+      margin: 0 auto;
+      overflow: hidden;
+      background:
+        radial-gradient(ellipse 90% 55% at 50% 28%, rgba(56, 86, 122, 0.65) 0%, rgba(27, 40, 58, 0.25) 55%, transparent 100%),
+        linear-gradient(180deg, #1A2637 0%, #1F2E41 42%, #15202E 78%, #101823 100%);
     }
-    .voice-aura {
+
+    /* 背景微光粒子光暈 */
+    .ambient-orb {
       position: absolute;
+      border-radius: 50%;
+      filter: blur(64px);
+      pointer-events: none;
+      z-index: 0;
+    }
+    .ambient-orb-1 {
       width: 260px;
       height: 260px;
-      border-radius: 50%;
-      top: 46%;
+      top: 10%;
       left: 50%;
-      transform: translate(-50%, -50%) scale(0.92);
-      background: radial-gradient(circle, rgba(125, 211, 252, 0.24) 0%, rgba(125, 211, 252, 0.0) 70%);
-      opacity: 0.35;
-      pointer-events: none;
-      transition: opacity 0.25s ease, transform 0.25s ease;
+      transform: translateX(-50%);
+      background: rgba(125, 211, 252, 0.16);
+      transition: transform 0.35s ease, opacity 0.35s ease;
+    }
+    .ambient-orb-2 {
+      width: 220px;
+      height: 220px;
+      bottom: 18%;
+      right: -60px;
+      background: rgba(56, 189, 248, 0.08);
+    }
+
+    /* 角色沉浸式主舞台（佔滿上中段，呼吸感極佳） */
+    .stage-layer {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+      padding-top: calc(44px + env(safe-area-inset-top));
+      perspective: 1000px;
+      cursor: pointer;
     }
     .portrait-card {
       position: relative;
-      height: 104%;
+      width: min(94vw, 430px);
       aspect-ratio: 1 / 1;
-      max-width: 100%;
-      transform-origin: center 78%;
+      transform-origin: center 60%;
       will-change: transform;
-      /* 四邊柔焦羽化，讓背景與舞台無縫融合 */
-      -webkit-mask-image: radial-gradient(ellipse 76% 86% at 50% 54%, #000 66%, transparent 100%);
-      mask-image: radial-gradient(ellipse 76% 86% at 50% 54%, #000 66%, transparent 100%);
+      /* 上左右下柔和羽化，完全融入深藍鈦金屬空間 */
+      -webkit-mask-image:
+        radial-gradient(ellipse 74% 78% at 50% 44%, #000 58%, rgba(0,0,0,0.65) 76%, transparent 98%);
+      mask-image:
+        radial-gradient(ellipse 74% 78% at 50% 44%, #000 58%, rgba(0,0,0,0.65) 76%, transparent 98%);
     }
-    .portrait-layer {
+    .portrait-img {
       position: absolute;
       inset: 0;
       width: 100%;
       height: 100%;
       object-fit: cover;
-      object-position: center 20%;
+      object-position: center 15%;
       opacity: 0;
       pointer-events: none;
-      transition: opacity 0.06s linear;
+      transition: opacity 0.065s linear;
     }
-    .portrait-layer.is-active { opacity: 1; }
-    .portrait-layer.is-base { opacity: 1; }
+    .portrait-img.is-base,
+    .portrait-img.is-active { opacity: 1; }
 
-    /* 自訂 VRM 3D 畫布（上傳 .vrm 檔時啟用） */
     #avatar-canvas {
       position: absolute;
       inset: 0;
@@ -122,239 +130,375 @@
       height: 100%;
       display: block;
       touch-action: none;
+      z-index: 2;
     }
 
-    /* 頂部玻璃工具列 */
+    /* 底部深色漸層遮罩，確保浮動對話文字在任何角度都超清楚 */
+    .bottom-scrim {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 62%;
+      background: linear-gradient(
+        180deg,
+        rgba(16, 24, 35, 0) 0%,
+        rgba(16, 24, 35, 0.35) 26%,
+        rgba(14, 21, 31, 0.84) 58%,
+        rgba(13, 19, 28, 0.97) 100%
+      );
+      pointer-events: none;
+      z-index: 3;
+    }
+
+    /* 頂部懸浮導覽列 */
     .topbar {
       position: absolute;
       top: 0;
       left: 0;
       right: 0;
-      padding: calc(12px + env(safe-area-inset-top)) 14px 10px;
+      padding: calc(12px + env(safe-area-inset-top)) 16px 10px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      z-index: 10;
-      pointer-events: none;
+      z-index: 20;
     }
-    .topbar > * { pointer-events: auto; }
-    .persona-badge {
+    .persona-pill {
       display: inline-flex;
       align-items: center;
-      gap: 7px;
-      padding: 6px 12px;
+      gap: 8px;
+      padding: 6px 13px 6px 10px;
       border-radius: 999px;
-      background: rgba(15, 23, 42, 0.56);
-      border: 1px solid rgba(159, 180, 206, 0.3);
-      backdrop-filter: blur(10px);
-      -webkit-backdrop-filter: blur(10px);
-      font-size: 12px;
-      font-weight: 700;
-      color: #F8FAFC;
+      background: var(--glass);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
     }
     .live-dot {
-      width: 7px;
-      height: 7px;
+      width: 8px;
+      height: 8px;
       border-radius: 50%;
-      background: #4ADE80;
-      box-shadow: 0 0 8px rgba(74, 222, 128, 0.8);
+      background: var(--accent-green);
+      box-shadow: 0 0 10px rgba(74, 222, 128, 0.75);
+      transition: background 0.2s ease, box-shadow 0.2s ease;
     }
-    .live-dot.is-thinking { background: #7DD3FC; box-shadow: 0 0 10px #7DD3FC; }
-    .live-dot.is-speaking { background: #34D399; animation: pulse 0.85s infinite; }
-    @keyframes pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.45); } }
+    .live-dot.is-thinking {
+      background: var(--accent);
+      box-shadow: 0 0 12px rgba(125, 211, 252, 0.9);
+      animation: dotPulse 1s ease-in-out infinite;
+    }
+    .live-dot.is-speaking {
+      background: #34D399;
+      animation: dotPulse 0.75s ease-in-out infinite;
+    }
+    @keyframes dotPulse {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.45); opacity: 0.7; }
+    }
+    .persona-text {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.15;
+    }
+    .persona-name {
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+    }
+    .persona-sub {
+      font-size: 10px;
+      color: var(--text-soft);
+      font-weight: 500;
+    }
 
-    .top-btns {
+    .top-actions {
       display: flex;
       align-items: center;
-      gap: 6px;
+      gap: 7px;
     }
     .glass-btn {
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 4px;
-      height: 32px;
-      padding: 0 10px;
+      gap: 5px;
+      height: 34px;
+      padding: 0 11px;
       border-radius: 999px;
-      background: rgba(15, 23, 42, 0.56);
-      border: 1px solid rgba(159, 180, 206, 0.3);
-      backdrop-filter: blur(10px);
-      -webkit-backdrop-filter: blur(10px);
-      color: #E8EEF5;
+      background: var(--glass);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      color: var(--text);
       font-size: 12px;
       font-weight: 600;
       text-decoration: none;
       cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease, transform 0.12s ease;
     }
-    .glass-btn.is-muted { opacity: 0.55; }
-
-    /* 舞台底部狀態條 */
-    .stage-caption {
-      position: absolute;
-      left: 14px;
-      right: 14px;
-      bottom: 18px;
-      display: flex;
+    .glass-btn:active { transform: scale(0.95); }
+    .glass-btn.icon-only { width: 34px; padding: 0; }
+    .glass-btn.is-muted { opacity: 0.5; }
+    .badge-num {
+      display: inline-flex;
+      align-items: center;
       justify-content: center;
-      pointer-events: none;
-      z-index: 8;
-    }
-    .caption-pill {
-      max-width: 92%;
-      padding: 5px 12px;
+      min-width: 17px;
+      height: 17px;
+      padding: 0 5px;
       border-radius: 999px;
-      background: rgba(15, 23, 42, 0.64);
-      border: 1px solid rgba(159, 180, 206, 0.25);
-      backdrop-filter: blur(8px);
-      -webkit-backdrop-filter: blur(8px);
-      font-size: 12px;
-      color: #D7E2EE;
-      text-align: center;
+      background: rgba(125, 211, 252, 0.2);
+      color: var(--accent);
+      font-size: 10px;
+      font-weight: 800;
     }
 
-    /* 下半部暖陶瓷對話區 */
-    .chat-panel {
-      flex: 1;
+    /* 下半部懸浮互動層（動態聲波狀態 ＋ 柔焦聊天串 ＋ 快捷膠囊 ＋ 語音輸入塢） */
+    .hud-bottom {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 15;
       display: flex;
       flex-direction: column;
-      background: var(--bg);
-      color: var(--ink);
-      border-radius: 22px 22px 0 0;
-      margin-top: -12px;
-      position: relative;
-      z-index: 12;
-      overflow: hidden;
-      box-shadow: 0 -8px 28px rgba(0, 0, 0, 0.2);
+      max-height: 56%;
+      padding-bottom: calc(10px + env(safe-area-inset-bottom));
+      transition: max-height 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .hud-bottom.is-expanded {
+      max-height: 78%;
     }
 
+    /* 動態聲波狀態列 */
+    .status-strip {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 0 16px 8px;
+    }
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 13px;
+      border-radius: 999px;
+      background: rgba(17, 26, 39, 0.72);
+      border: 1px solid rgba(159, 180, 206, 0.22);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--text-soft);
+    }
+    .wave-bars {
+      display: inline-flex;
+      align-items: center;
+      gap: 2.5px;
+      height: 13px;
+    }
+    .wave-bar {
+      width: 2.5px;
+      height: 4px;
+      border-radius: 99px;
+      background: var(--accent);
+      transition: height 0.12s ease;
+    }
+    .status-pill.is-active .wave-bar {
+      animation: waveBounce 0.7s ease-in-out infinite;
+    }
+    .status-pill.is-active .wave-bar:nth-child(2) { animation-delay: 0.12s; }
+    .status-pill.is-active .wave-bar:nth-child(3) { animation-delay: 0.24s; }
+    .status-pill.is-active .wave-bar:nth-child(4) { animation-delay: 0.36s; }
+    @keyframes waveBounce {
+      0%, 100% { height: 4px; opacity: 0.55; }
+      50% { height: 13px; opacity: 1; }
+    }
+    .expand-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      border: 1px solid var(--border);
+      background: rgba(17, 26, 39, 0.68);
+      color: var(--text-soft);
+      border-radius: 999px;
+      padding: 5px 10px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+
+    /* 懸浮玻璃對話流（頂部平滑淡出，不遮擋角色臉部） */
     .messages {
       flex: 1;
+      min-height: 92px;
       overflow-y: auto;
-      padding: 16px 14px 10px;
+      padding: 18px 16px 8px;
       display: flex;
       flex-direction: column;
-      gap: 10px;
+      gap: 9px;
+      scrollbar-width: none;
+      -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 18%, #000 100%);
+      mask-image: linear-gradient(180deg, transparent 0%, #000 18%, #000 100%);
     }
+    .messages::-webkit-scrollbar { display: none; }
+
     .bubble-row {
       display: flex;
       flex-direction: column;
-      max-width: 84%;
+      max-width: 85%;
+      animation: msgIn 0.22s ease-out;
+    }
+    @keyframes msgIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
     }
     .bubble-row.is-user { align-self: flex-end; align-items: flex-end; }
     .bubble-row.is-assistant { align-self: flex-start; align-items: flex-start; }
 
     .bubble {
-      padding: 10px 13px;
-      border-radius: 14px;
+      padding: 10px 14px;
+      border-radius: 18px;
       font-size: 14px;
-      line-height: 1.5;
+      line-height: 1.52;
       word-break: break-word;
       white-space: pre-wrap;
     }
     .bubble-row.is-user .bubble {
-      background: linear-gradient(135deg, #223042, #2B3D54);
+      background: linear-gradient(135deg, #2D435D 0%, #22344A 100%);
+      border: 1px solid rgba(159, 180, 206, 0.28);
       color: #F8FAFC;
-      border-bottom-right-radius: 4px;
+      border-bottom-right-radius: 5px;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.18);
     }
     .bubble-row.is-assistant .bubble {
-      background: var(--card);
-      color: var(--ink);
-      border: 1px solid var(--border);
-      border-bottom-left-radius: 4px;
-    }
-    .todo-chip {
-      margin-top: 5px;
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      padding: 4px 10px;
-      border-radius: 999px;
-      background: #E7ECF2;
-      border: 1px solid #CBD5E1;
-      color: #223042;
-      font-size: 11px;
-      font-weight: 700;
+      background: rgba(246, 245, 242, 0.94);
+      color: #1F2329;
+      border: 1px solid rgba(255, 255, 255, 0.55);
+      border-bottom-left-radius: 5px;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.22);
     }
 
+    .todo-chip {
+      margin-top: 6px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      background: rgba(74, 222, 128, 0.15);
+      border: 1px solid rgba(74, 222, 128, 0.4);
+      color: #BBF7D0;
+      font-size: 11.5px;
+      font-weight: 700;
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+    }
+
+    /* 快捷膠囊列 */
     .quick-row {
       display: flex;
-      gap: 6px;
-      padding: 6px 14px 4px;
+      gap: 7px;
+      padding: 6px 16px 8px;
       overflow-x: auto;
       scrollbar-width: none;
     }
     .quick-row::-webkit-scrollbar { display: none; }
     .quick-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
       flex-shrink: 0;
-      border: 1px solid var(--border);
-      background: var(--card);
-      color: #44403C;
+      border: 1px solid rgba(159, 180, 206, 0.22);
+      background: rgba(255, 255, 255, 0.07);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      color: #DCE6F2;
       border-radius: 999px;
-      padding: 5px 11px;
+      padding: 6px 12px;
       font-size: 12px;
       font-weight: 600;
       cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+    .quick-chip:active {
+      background: rgba(125, 211, 252, 0.18);
+      border-color: var(--border-strong);
     }
 
+    /* 浮動玻璃膠囊輸入塢 */
+    .composer-wrap {
+      padding: 2px 14px 4px;
+    }
     .composer {
       display: flex;
       align-items: center;
       gap: 8px;
-      padding: 8px 12px calc(12px + env(safe-area-inset-bottom));
-      background: #EFECE7;
-      border-top: 1px solid #E4E0D8;
+      padding: 6px 6px 6px 7px;
+      border-radius: 999px;
+      background: rgba(23, 34, 50, 0.86);
+      border: 1px solid rgba(159, 180, 206, 0.28);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
     }
     .mic-btn {
-      width: 42px;
-      height: 42px;
+      width: 38px;
+      height: 38px;
       border-radius: 50%;
-      border: 1px solid #CBD5E1;
-      background: var(--card);
-      color: var(--ti-mid);
+      border: 1px solid rgba(159, 180, 206, 0.26);
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text);
       display: inline-flex;
       align-items: center;
       justify-content: center;
       cursor: pointer;
       flex-shrink: 0;
-      font-size: 18px;
+      transition: all 0.18s ease;
     }
     .mic-btn.is-listening {
-      background: #DC2626;
-      border-color: #DC2626;
+      background: #EF4444;
+      border-color: #EF4444;
       color: #FFFFFF;
-      box-shadow: 0 0 0 6px rgba(220, 38, 38, 0.18);
+      box-shadow: 0 0 0 6px rgba(239, 68, 68, 0.25);
     }
     .msg-input {
       flex: 1;
-      height: 42px;
-      border-radius: 999px;
-      border: 1px solid #DDD9D0;
-      background: var(--card);
-      color: var(--ink);
-      padding: 0 15px;
-      font-size: 14px;
+      height: 38px;
+      border: 0;
+      background: transparent;
+      color: var(--text);
+      padding: 0 6px;
+      font-size: 16px;
       outline: none;
     }
-    .msg-input:focus { border-color: var(--ti-light); }
+    .msg-input::placeholder { color: var(--text-muted); }
     .send-btn {
-      height: 42px;
-      padding: 0 16px;
-      border-radius: 999px;
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
       border: 0;
-      background: linear-gradient(135deg, #223042, #2E425B);
-      color: #F8FAFC;
-      font-size: 14px;
-      font-weight: 700;
+      background: linear-gradient(135deg, #F6F5F2 0%, #DCE6F2 100%);
+      color: #16202E;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
       cursor: pointer;
       flex-shrink: 0;
+      transition: transform 0.12s ease, opacity 0.15s ease;
     }
-    .send-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .send-btn:active { transform: scale(0.92); }
+    .send-btn:disabled { opacity: 0.4; cursor: not-allowed; }
 
-    /* 設定抽屜 */
+    /* 設定抽屜（暖陶瓷卡片風格） */
     .modal-bg {
       position: fixed;
       inset: 0;
-      background: rgba(15, 23, 42, 0.55);
+      background: rgba(8, 13, 22, 0.62);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
       display: flex;
       align-items: flex-end;
       justify-content: center;
@@ -362,116 +506,193 @@
     }
     .drawer {
       width: 100%;
-      max-width: 560px;
-      background: var(--card);
-      color: var(--ink);
-      border-radius: 20px 20px 0 0;
-      padding: 18px 18px calc(22px + env(safe-area-inset-bottom));
+      max-width: 540px;
+      background: #F6F5F2;
+      color: #27272A;
+      border-radius: 24px 24px 0 0;
+      padding: 12px 20px calc(24px + env(safe-area-inset-bottom));
       max-height: 82vh;
       overflow-y: auto;
+    }
+    .drawer-handle {
+      width: 38px;
+      height: 4px;
+      border-radius: 99px;
+      background: #D6D3CD;
+      margin: 0 auto 14px;
     }
     .drawer-head {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      margin-bottom: 14px;
+      margin-bottom: 16px;
     }
-    .drawer-head h2 { margin: 0; font-size: 16px; color: var(--ti-mid); }
+    .drawer-head h2 { margin: 0; font-size: 17px; font-weight: 800; color: #223042; }
     .close-btn {
       border: 0;
-      background: #EFECE7;
-      color: var(--ink);
+      background: #E7E5E0;
+      color: #44403C;
       width: 30px;
       height: 30px;
       border-radius: 50%;
-      font-size: 16px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
       cursor: pointer;
     }
-    .field { margin-bottom: 12px; }
-    .field label { display: block; font-size: 12px; font-weight: 700; color: var(--ti-mid); margin-bottom: 5px; }
+    .field {
+      background: #FDFCFA;
+      border: 1px solid #E6E3DC;
+      border-radius: 14px;
+      padding: 12px 14px;
+      margin-bottom: 10px;
+    }
+    .field label { display: block; font-size: 12px; font-weight: 700; color: #223042; margin-bottom: 6px; }
     .field input[type="text"],
     .field input[type="url"] {
       width: 100%;
       padding: 9px 11px;
-      border: 1px solid #CBD5E1;
-      border-radius: 9px;
-      font-size: 13px;
-    }
-    .field-hint { font-size: 11px; color: var(--muted); margin-top: 4px; line-height: 1.45; }
-    .drawer-actions { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
-    .btn-sec {
       border: 1px solid #DDD9D0;
-      background: #F2F0EC;
-      color: var(--ink);
+      background: #F6F5F2;
       border-radius: 9px;
-      padding: 8px 12px;
-      font-size: 12px;
+      font-size: 16px;
+      color: #27272A;
+    }
+    .field-hint { font-size: 11px; color: #78716C; margin-top: 6px; line-height: 1.45; }
+    .drawer-actions { display: flex; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
+    .btn-primary {
+      flex: 1;
+      height: 40px;
+      border: 0;
+      border-radius: 11px;
+      background: linear-gradient(135deg, #223042, #2E425B);
+      color: #F8FAFC;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-sec {
+      height: 40px;
+      border: 1px solid #DDD9D0;
+      background: #FDFCFA;
+      color: #27272A;
+      border-radius: 11px;
+      padding: 0 13px;
+      font-size: 12.5px;
       font-weight: 700;
       cursor: pointer;
     }
     .toast {
       position: fixed;
-      top: calc(56px + env(safe-area-inset-top));
+      top: calc(58px + env(safe-area-inset-top));
       left: 50%;
       transform: translateX(-50%);
-      background: rgba(15, 23, 42, 0.88);
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid rgba(159, 180, 206, 0.25);
       color: #F8FAFC;
-      padding: 7px 14px;
+      padding: 7px 15px;
       border-radius: 999px;
       font-size: 12px;
       font-weight: 600;
       z-index: 60;
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
     }
   </style>
 </head>
 <body>
   <div class="app-shell">
-    <section class="stage-wrap" id="stage-wrap">
-      <div class="topbar">
-        <div class="persona-badge">
-          <span class="live-dot" id="live-dot"></span>
-          <span id="assistant-name">Nova · 虛擬助手</span>
-        </div>
-        <div class="top-btns">
-          <a class="glass-btn" id="todo-link" href="https://liff.line.me/2013446475-8o07Tp4b">📋 <span id="todo-badge">待辦</span></a>
-          <button type="button" class="glass-btn" id="voice-toggle" title="開關語音朗讀">🔊</button>
-          <button type="button" class="glass-btn" id="settings-btn" title="設定與自訂模型">⚙</button>
-        </div>
-      </div>
+    <div class="ambient-orb ambient-orb-1" id="ambient-orb"></div>
+    <div class="ambient-orb ambient-orb-2"></div>
 
-      <!-- 預設：精緻 3D 動漫風格多表情動態角色（秒載入、眨眼、嘴型同步、呼吸互動） -->
-      <div class="portrait-stage" id="portrait-stage">
-        <div class="voice-aura" id="voice-aura"></div>
-        <div class="portrait-card" id="portrait-card">
-          <img class="portrait-layer is-base" id="img-calm" src="./assets/nova/calm.jpg" alt="Nova" />
-          <img class="portrait-layer" id="img-blink" src="./assets/nova/blink.jpg" alt="" />
-          <img class="portrait-layer" id="img-speak" src="./assets/nova/speak.jpg" alt="" />
-          <img class="portrait-layer" id="img-happy" src="./assets/nova/happy.jpg" alt="" />
+    <!-- 頂部懸浮欄 -->
+    <header class="topbar">
+      <div class="persona-pill">
+        <span class="live-dot" id="live-dot"></span>
+        <div class="persona-text">
+          <span class="persona-name" id="assistant-name">Nova</span>
+          <span class="persona-sub">虛擬助手</span>
         </div>
       </div>
 
-      <!-- 進階：自訂 VRM 3D 模型畫布（僅於上傳 .vrm 時切換顯示） -->
-      <canvas id="avatar-canvas" hidden></canvas>
-
-      <div class="stage-caption">
-        <div class="caption-pill" id="stage-status">點下方麥克風說話，或打字跟我聊聊 ✨</div>
+      <div class="top-actions">
+        <a class="glass-btn" id="todo-link" href="https://liff.line.me/2013446475-8o07Tp4b">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+          <span>待辦</span>
+          <span class="badge-num" id="todo-badge" hidden>0</span>
+        </a>
+        <button type="button" class="glass-btn icon-only" id="voice-toggle" title="開關語音朗讀" aria-label="開關語音朗讀">
+          <svg id="icon-vol-on" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+          <svg id="icon-vol-off" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" hidden><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>
+        </button>
+        <button type="button" class="glass-btn icon-only" id="settings-btn" title="設定" aria-label="設定">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        </button>
       </div>
-    </section>
+    </header>
 
-    <section class="chat-panel">
+    <!-- 角色沉浸式主舞台 -->
+    <div class="stage-layer" id="portrait-stage">
+      <div class="portrait-card" id="portrait-card">
+        <img class="portrait-img is-base" id="img-calm" src="./assets/nova/calm.jpg" alt="Nova" />
+        <img class="portrait-img" id="img-blink" src="./assets/nova/blink.jpg" alt="" />
+        <img class="portrait-img" id="img-speak" src="./assets/nova/speak.jpg" alt="" />
+        <img class="portrait-img" id="img-happy" src="./assets/nova/happy.jpg" alt="" />
+      </div>
+    </div>
+
+    <canvas id="avatar-canvas" hidden></canvas>
+    <div class="bottom-scrim"></div>
+
+    <!-- 下半部懸浮玻璃對話介面 -->
+    <section class="hud-bottom" id="hud-bottom">
+      <div class="status-strip">
+        <div class="status-pill" id="status-pill">
+          <span class="wave-bars" aria-hidden="true">
+            <span class="wave-bar"></span>
+            <span class="wave-bar"></span>
+            <span class="wave-bar"></span>
+            <span class="wave-bar"></span>
+          </span>
+          <span id="stage-status">隨時可以跟我說話</span>
+        </div>
+        <button type="button" class="expand-btn" id="expand-btn">
+          <svg id="expand-chevron" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg>
+          <span id="expand-label">展開對話</span>
+        </button>
+      </div>
+
       <div class="messages" id="messages"></div>
 
       <div class="quick-row">
-        <button type="button" class="quick-chip" data-q="今天還有什麼待辦事項？">📋 今天有什麼待辦？</button>
-        <button type="button" class="quick-chip" data-q="幫我記待辦：">➕ 幫我記待辦</button>
-        <button type="button" class="quick-chip" data-q="剛忙完一件事，給我一點鼓勵吧">✨ 給我一點鼓勵</button>
-        <button type="button" class="quick-chip" data-q="幫我排一下今天做事的優先順序">🎯 排優先順序</button>
+        <button type="button" class="quick-chip" data-q="今天還有什麼待辦事項？">
+          <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+          <span>今日待辦</span>
+        </button>
+        <button type="button" class="quick-chip" data-q="幫我記待辦：">
+          <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          <span>記待辦</span>
+        </button>
+        <button type="button" class="quick-chip" data-q="幫我排一下今天做事的優先順序">
+          <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+          <span>排優先順序</span>
+        </button>
+        <button type="button" class="quick-chip" data-q="剛忙完一件事，給我一點鼓勵吧">
+          <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+          <span>給我鼓勵</span>
+        </button>
       </div>
 
-      <div class="composer">
-        <button type="button" class="mic-btn" id="mic-btn" title="語音輸入" aria-label="語音輸入">🎙</button>
-        <input id="msg-input" class="msg-input" type="text" placeholder="跟 Nova 說話，或請我記待辦..." maxlength="300" />
-        <button type="button" class="send-btn" id="send-btn">送出</button>
+      <div class="composer-wrap">
+        <div class="composer">
+          <button type="button" class="mic-btn" id="mic-btn" title="語音輸入" aria-label="語音輸入">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
+          </button>
+          <input id="msg-input" class="msg-input" type="text" placeholder="跟 Nova 聊聊，或直接叫我記待辦..." maxlength="300" />
+          <button type="button" class="send-btn" id="send-btn" aria-label="送出">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></svg>
+          </button>
+        </div>
       </div>
     </section>
   </div>
@@ -479,9 +700,12 @@
   <!-- 設定抽屜 -->
   <div class="modal-bg" id="settings-modal" hidden>
     <div class="drawer">
+      <div class="drawer-handle"></div>
       <div class="drawer-head">
         <h2>虛擬助手與模型設定</h2>
-        <button type="button" class="close-btn" id="close-settings">×</button>
+        <button type="button" class="close-btn" id="close-settings" aria-label="關閉">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
       </div>
 
       <div class="field">
@@ -497,7 +721,7 @@
       <div class="field">
         <label for="vrm-file">自訂 3D 模型（支援 VRoid Studio 匯出的 .vrm 檔）</label>
         <input id="vrm-file" type="file" accept=".vrm" />
-        <div class="field-hint">預設使用清新可愛系 3D 動漫風格「Nova」（支援眨眼、嘴型同步與情緒表情）；若有自訂 .vrm 檔也可隨時匯入替換。</div>
+        <div class="field-hint">預設使用清新可愛系 3D 動漫風格「Nova」；若有自訂 .vrm 檔也可隨時匯入替換。</div>
       </div>
 
       <div class="field">
@@ -506,9 +730,9 @@
       </div>
 
       <div class="drawer-actions">
-        <button type="button" class="send-btn" id="save-settings-btn" style="height:36px;">儲存設定</button>
-        <button type="button" class="btn-sec" id="reset-model-btn">恢復預設 Nova</button>
-        <button type="button" class="btn-sec" id="clear-mem-btn">清空對話記憶</button>
+        <button type="button" class="btn-primary" id="save-settings-btn">儲存設定</button>
+        <button type="button" class="btn-sec" id="reset-model-btn">預設 Nova</button>
+        <button type="button" class="btn-sec" id="clear-mem-btn">清空記憶</button>
       </div>
     </div>
   </div>
@@ -516,7 +740,6 @@
   <div class="toast" id="toast" hidden></div>
 
   <script>
-    // ==================== 1. 設定區 ====================
     const DEFAULT_BOT_API_URL = 'https://script.google.com/macros/s/AKfycbyfqgzqK59PCgDyH-cUBFoNmNmzujyR_KuxO1NlM-ifKOkCtfppwAse50qKnPQD6faL0Q/exec';
     const DEFAULT_LIFF_ID = '2013446475-ivPQKsXc';
     const DEFAULT_VRM_URL = '';
@@ -531,31 +754,29 @@
     let isConnected = false;
     let voiceEnabled = true;
 
-    // 角色狀態機
-    let currentMood = 'calm'; // calm | happy | thinking | surprised | encourage
+    let currentMood = 'calm';
     let moodHoldUntil = 0;
     let isSpeaking = false;
     let isThinking = false;
+    let isListening = false;
     let pointerX = 0;
     let pointerY = 0;
     let activeVrmMode = false;
 
-    // ==================== 2. 2.5D 多表情自然動態引擎（零延遲、60fps） ====================
     const portraitStage = document.getElementById('portrait-stage');
     const portraitCard = document.getElementById('portrait-card');
-    const voiceAura = document.getElementById('voice-aura');
+    const ambientOrb = document.getElementById('ambient-orb');
     const imgBlink = document.getElementById('img-blink');
     const imgSpeak = document.getElementById('img-speak');
     const imgHappy = document.getElementById('img-happy');
 
-    let nextBlinkMs = performance.now() + 2400;
+    let nextBlinkMs = performance.now() + 2200;
     let blinkEndMs = 0;
     let nextLipToggleMs = 0;
     let lipOpenState = false;
     let curRotX = 0;
     let curRotY = 0;
 
-    // 觸控／滑鼠微 3D 互動＋輕點觸發開心微笑
     portraitStage.addEventListener('pointermove', (e) => {
       const r = portraitStage.getBoundingClientRect();
       pointerX = ((e.clientX - r.left) / r.width) * 2 - 1;
@@ -576,73 +797,59 @@
       if (activeVrmMode) return;
 
       const t = now / 1000;
+      const breathY = Math.sin(t * 1.95) * 3.0;
+      const breathScale = 1.0 + Math.sin(t * 1.95) * 0.007;
+      const talkBob = isSpeaking ? Math.sin(t * 9.5) * 1.6 : 0;
+      const happyHop = (currentMood === 'happy' || currentMood === 'encourage') ? Math.abs(Math.sin(t * 4.2)) * -2.6 : 0;
+      const thinkTilt = isThinking ? -2.8 : Math.sin(t * 0.75) * 0.7;
 
-      // 1. 自然呼吸起伏＋細微頭部搖曳＋3D 觸控視差
-      const breathY = Math.sin(t * 2.0) * 3.2;
-      const breathScale = 1.0 + Math.sin(t * 2.0) * 0.008;
-      const talkBob = isSpeaking ? Math.sin(t * 9.5) * 1.8 : 0;
-      const happyHop = (currentMood === 'happy' || currentMood === 'encourage') ? Math.abs(Math.sin(t * 4.2)) * -3.0 : 0;
-      const thinkTilt = isThinking ? -3.2 : Math.sin(t * 0.8) * 0.8;
-
-      const targetRotY = pointerX * 5.5;
-      const targetRotX = -pointerY * 3.5;
-      curRotY += (targetRotY - curRotY) * 0.09;
-      curRotX += (targetRotX - curRotX) * 0.09;
+      curRotY += (pointerX * 4.8 - curRotY) * 0.08;
+      curRotX += (-pointerY * 3.0 - curRotX) * 0.08;
 
       portraitCard.style.transform =
         `translate3d(0, ${(breathY + talkBob + happyHop).toFixed(2)}px, 0) ` +
         `scale(${breathScale.toFixed(4)}) ` +
         `rotateX(${curRotX.toFixed(2)}deg) rotateY(${curRotY.toFixed(2)}deg) rotateZ(${thinkTilt.toFixed(2)}deg)`;
 
-      // 2. 語音／思考光暈動態
-      if (isSpeaking) {
-        const pulse = 1.0 + Math.abs(Math.sin(t * 10)) * 0.22;
-        voiceAura.style.opacity = '0.85';
-        voiceAura.style.transform = `translate(-50%, -50%) scale(${pulse.toFixed(3)})`;
+      if (isSpeaking || isListening) {
+        const sc = 1.05 + Math.abs(Math.sin(t * 8)) * 0.2;
+        ambientOrb.style.opacity = '0.95';
+        ambientOrb.style.transform = `translateX(-50%) scale(${sc.toFixed(3)})`;
       } else if (isThinking) {
-        const pulse = 0.96 + Math.sin(t * 5) * 0.1;
-        voiceAura.style.opacity = '0.68';
-        voiceAura.style.transform = `translate(-50%, -50%) scale(${pulse.toFixed(3)})`;
+        ambientOrb.style.opacity = '0.8';
+        ambientOrb.style.transform = `translateX(-50%) scale(${(1 + Math.sin(t * 4) * 0.1).toFixed(3)})`;
       } else {
-        voiceAura.style.opacity = '0.3';
-        voiceAura.style.transform = 'translate(-50%, -50%) scale(0.92)';
+        ambientOrb.style.opacity = '0.5';
+        ambientOrb.style.transform = 'translateX(-50%) scale(1)';
       }
 
-      // 3. 情緒自動回穩
       if (!isSpeaking && !isThinking && moodHoldUntil > 0 && now > moodHoldUntil) {
         currentMood = 'calm';
         moodHoldUntil = 0;
       }
 
-      // 4. 眨眼控制（非開心瞇眼時自然定時眨眼）
       let blinking = false;
       if (currentMood !== 'happy' && currentMood !== 'encourage') {
-        if (now >= nextBlinkMs && blinkEndMs === 0) {
-          blinkEndMs = now + 135;
-        }
+        if (now >= nextBlinkMs && blinkEndMs === 0) blinkEndMs = now + 135;
         if (blinkEndMs > 0) {
           if (now < blinkEndMs) {
             blinking = true;
           } else {
             blinkEndMs = 0;
-            // 偶爾連眨兩下更像真人
-            const doubleBlink = Math.random() < 0.18;
-            nextBlinkMs = now + (doubleBlink ? 180 : 2800 + Math.random() * 2800);
+            nextBlinkMs = now + (Math.random() < 0.18 ? 180 : 2800 + Math.random() * 2800);
           }
         }
       }
 
-      // 5. 說話嘴型同步（Lip-Sync）
       if (isSpeaking) {
         if (now >= nextLipToggleMs) {
           lipOpenState = !lipOpenState;
-          nextLipToggleMs = now + (lipOpenState ? 110 + Math.random() * 90 : 85 + Math.random() * 75);
+          nextLipToggleMs = now + (lipOpenState ? 110 + Math.random() * 85 : 85 + Math.random() * 75);
         }
       } else {
         lipOpenState = false;
       }
 
-      // 6. 切換最上層表情影格（calm 永遠為底層，防閃爍！）
       const showHappy = !isSpeaking && (currentMood === 'happy' || currentMood === 'encourage');
       const showSpeakHappy = isSpeaking && (currentMood === 'happy' || currentMood === 'encourage') && lipOpenState;
       const showSpeak = isSpeaking && !showSpeakHappy && lipOpenState;
@@ -654,90 +861,72 @@
     }
     requestAnimationFrame(animatePortrait);
 
-    // ==================== 3. 選配自訂 3D VRM 載入器（按需載入 Three.js + VRM） ====================
+    // 選配自訂 VRM 載入器
     let vrmEngine = null;
-
     async function loadCustomVrm(url) {
       try {
-        setStageStatus('正在載入自訂 3D VRM 模型...');
+        setStageStatus('載入自訂 3D 模型中...');
         if (!vrmEngine) {
           const [THREE, { GLTFLoader }, { VRMLoaderPlugin }] = await Promise.all([
             import('three'),
             import('three/addons/loaders/GLTFLoader.js'),
             import('@pixiv/three-vrm'),
           ]);
-
           const canvas = document.getElementById('avatar-canvas');
           const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
           renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
           renderer.outputColorSpace = THREE.SRGBColorSpace;
-
           const scene = new THREE.Scene();
           const camera = new THREE.PerspectiveCamera(32, 1, 0.1, 30);
           scene.add(new THREE.HemisphereLight(0xeef4fc, 0x1e2a3a, 1.2));
           const key = new THREE.DirectionalLight(0xfff8f0, 1.4);
           key.position.set(2, 3, 2.5);
           scene.add(key);
-
           const loader = new GLTFLoader();
           loader.register((parser) => new VRMLoaderPlugin(parser));
-
           const resize = () => {
-            const wrap = document.getElementById('stage-wrap');
-            const w = wrap.clientWidth || 360;
-            const h = wrap.clientHeight || 300;
+            const w = window.innerWidth;
+            const h = window.innerHeight;
             camera.aspect = w / h;
             camera.updateProjectionMatrix();
             renderer.setSize(w, h, false);
           };
           window.addEventListener('resize', resize);
-          if (typeof ResizeObserver !== 'undefined') {
-            new ResizeObserver(resize).observe(document.getElementById('stage-wrap'));
-          }
           resize();
-
           const clock = new THREE.Clock();
           vrmEngine = { THREE, renderer, scene, camera, loader, vrm: null, clock };
-
           const loopVrm = () => {
             requestAnimationFrame(loopVrm);
             if (!activeVrmMode || !vrmEngine.vrm) return;
             const dt = Math.min(clock.getDelta(), 0.05);
             const t = clock.elapsedTime;
-            const vrm = vrmEngine.vrm;
-            vrm.update(dt);
-            if (vrm.expressionManager) {
-              const mouth = isSpeaking ? 0.25 + Math.abs(Math.sin(t * 14)) * 0.65 : 0;
-              vrm.expressionManager.setValue('aa', mouth);
-              vrm.expressionManager.setValue('happy', currentMood === 'happy' || currentMood === 'encourage' ? 0.75 : 0);
-              vrm.expressionManager.setValue('blink', Math.sin(t * 1.1) > 0.985 ? 1 : 0);
+            vrmEngine.vrm.update(dt);
+            if (vrmEngine.vrm.expressionManager) {
+              vrmEngine.vrm.expressionManager.setValue('aa', isSpeaking ? 0.25 + Math.abs(Math.sin(t * 14)) * 0.65 : 0);
+              vrmEngine.vrm.expressionManager.setValue('happy', currentMood === 'happy' || currentMood === 'encourage' ? 0.75 : 0);
+              vrmEngine.vrm.expressionManager.setValue('blink', Math.sin(t * 1.1) > 0.985 ? 1 : 0);
             }
             renderer.render(scene, camera);
           };
           loopVrm();
         }
-
         const gltf = await vrmEngine.loader.loadAsync(url);
         const vrm = gltf.userData.vrm;
-        if (!vrm) throw new Error('檔案中找不到有效 VRM 資料');
-
+        if (!vrm) throw new Error('無效的 VRM 檔案');
         if (vrmEngine.vrm) vrmEngine.scene.remove(vrmEngine.vrm.scene);
         vrmEngine.vrm = vrm;
         vrm.scene.rotation.y = Math.PI;
         vrmEngine.scene.add(vrm.scene);
-
         const headBone = vrm.humanoid && vrm.humanoid.getNormalizedBoneNode('head');
         const headY = headBone ? headBone.getWorldPosition(new vrmEngine.THREE.Vector3()).y : 1.42;
-        vrmEngine.camera.position.set(0, headY + 0.02, 1.05);
-        vrmEngine.camera.lookAt(0, headY - 0.06, 0);
-
+        vrmEngine.camera.position.set(0, headY - 0.12, 1.35);
+        vrmEngine.camera.lookAt(0, headY - 0.22, 0);
         activeVrmMode = true;
         portraitStage.hidden = true;
         document.getElementById('avatar-canvas').hidden = false;
-        setStageStatus('自訂 3D VRM 角色已就緒 ✨');
-        showToast('已切換為自訂 VRM 角色');
+        setStageStatus('自訂 3D 模型已就緒');
+        showToast('已載入自訂 VRM 角色');
       } catch (err) {
-        console.error('[VRM Load Error]', err);
         showToast('VRM 載入失敗：' + (err.message || err));
         resetToDefaultNova();
       }
@@ -751,72 +940,66 @@
       document.getElementById('cfg-vrm-url').value = '';
     }
 
-    // ==================== 4. 語音朗讀（TTS）與語音輸入（STT） ====================
+    // 語音朗讀與辨識
+    function syncStatusIndicators() {
+      const dot = document.getElementById('live-dot');
+      const pill = document.getElementById('status-pill');
+      dot.classList.toggle('is-thinking', isThinking);
+      dot.classList.toggle('is-speaking', isSpeaking);
+      pill.classList.toggle('is-active', isSpeaking || isListening || isThinking);
+    }
+
     function speakText(text) {
       if (!voiceEnabled || !('speechSynthesis' in window) || !text) {
         isSpeaking = true;
-        updateLiveDot();
+        syncStatusIndicators();
         setTimeout(() => {
           isSpeaking = false;
-          updateLiveDot();
+          syncStatusIndicators();
         }, Math.min(3500, Math.max(1000, text.length * 70)));
         return;
       }
-
       try {
         window.speechSynthesis.cancel();
         const utter = new SpeechSynthesisUtterance(text);
         utter.lang = 'zh-TW';
         utter.rate = 1.06;
         utter.pitch = 1.08;
-
         const voices = window.speechSynthesis.getVoices();
         const zhVoice =
           voices.find((v) => /zh-TW/i.test(v.lang) && /Mei-Jia|HsiaoChen|Google/i.test(v.name)) ||
           voices.find((v) => /zh-TW/i.test(v.lang)) ||
           voices.find((v) => /^zh/i.test(v.lang));
         if (zhVoice) utter.voice = zhVoice;
-
-        utter.onstart = () => {
-          isSpeaking = true;
-          updateLiveDot();
-        };
-        utter.onend = () => {
-          isSpeaking = false;
-          moodHoldUntil = performance.now() + 2500;
-          updateLiveDot();
-        };
-        utter.onerror = () => {
-          isSpeaking = false;
-          updateLiveDot();
-        };
+        utter.onstart = () => { isSpeaking = true; setStageStatus('Nova 說話中...'); syncStatusIndicators(); };
+        utter.onend = () => { isSpeaking = false; moodHoldUntil = performance.now() + 2200; setStageStatus('隨時可以跟我說話'); syncStatusIndicators(); };
+        utter.onerror = () => { isSpeaking = false; setStageStatus('隨時可以跟我說話'); syncStatusIndicators(); };
         window.speechSynthesis.speak(utter);
       } catch (_) {
         isSpeaking = false;
-        updateLiveDot();
+        syncStatusIndicators();
       }
     }
 
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
     let recognition = null;
-    let isListening = false;
     const micBtn = document.getElementById('mic-btn');
-
     if (SpeechRecognition) {
       recognition = new SpeechRecognition();
       recognition.lang = 'zh-TW';
       recognition.interimResults = false;
       recognition.maxAlternatives = 1;
-
       recognition.onstart = () => {
         isListening = true;
         micBtn.classList.add('is-listening');
-        setStageStatus('正在聽你說話...');
+        setStageStatus('正在聆聽你的語音...');
+        syncStatusIndicators();
       };
       recognition.onend = () => {
         isListening = false;
         micBtn.classList.remove('is-listening');
-        if (!isThinking) setStageStatus('點麥克風說話，或打字跟我聊聊 ✨');
+        if (!isThinking && !isSpeaking) setStageStatus('隨時可以跟我說話');
+        syncStatusIndicators();
       };
       recognition.onresult = (e) => {
         const spoken = e.results && e.results[0] && e.results[0][0] ? e.results[0][0].transcript : '';
@@ -828,7 +1011,8 @@
       recognition.onerror = () => {
         isListening = false;
         micBtn.classList.remove('is-listening');
-        showToast('語音辨識未成功，可直接改用打字');
+        syncStatusIndicators();
+        showToast('語音辨識未成功，可直接打字');
       };
     }
 
@@ -837,9 +1021,8 @@
         showToast('此瀏覽器不支援語音輸入，請直接打字');
         return;
       }
-      if (isListening) {
-        recognition.stop();
-      } else {
+      if (isListening) recognition.stop();
+      else {
         try {
           if ('speechSynthesis' in window) window.speechSynthesis.cancel();
           recognition.start();
@@ -849,7 +1032,6 @@
       }
     });
 
-    // ==================== 5. 對話與 GAS API 通訊 ====================
     function showToast(msg) {
       const el = document.getElementById('toast');
       el.textContent = msg;
@@ -862,47 +1044,39 @@
       document.getElementById('stage-status').textContent = msg;
     }
 
-    function updateLiveDot() {
-      const dot = document.getElementById('live-dot');
-      dot.classList.toggle('is-thinking', isThinking);
-      dot.classList.toggle('is-speaking', isSpeaking);
-    }
-
     function appendMessage(role, text, todoBadgeText) {
       const list = document.getElementById('messages');
       const row = document.createElement('div');
       row.className = `bubble-row is-${role}`;
-
       const bubble = document.createElement('div');
       bubble.className = 'bubble';
       bubble.textContent = text;
       row.appendChild(bubble);
-
       if (todoBadgeText) {
         const chip = document.createElement('div');
         chip.className = 'todo-chip';
         chip.textContent = todoBadgeText;
         row.appendChild(chip);
       }
-
       list.appendChild(row);
       list.scrollTop = list.scrollHeight;
     }
 
     function updateTodoBadge(count) {
       const el = document.getElementById('todo-badge');
-      el.textContent = typeof count === 'number' && count > 0 ? `待辦 ${count}` : '待辦';
+      if (typeof count === 'number' && count > 0) {
+        el.textContent = String(count);
+        el.hidden = false;
+      } else {
+        el.hidden = true;
+      }
     }
 
     async function callApi(appAction, extra) {
       const res = await fetch(botApiUrl, {
         method: 'POST',
         headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify({
-          appAction: appAction,
-          accessToken: liffAccessToken,
-          ...(extra || {}),
-        }),
+        body: JSON.stringify({ appAction, accessToken: liffAccessToken, ...(extra || {}) }),
       });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json();
@@ -932,8 +1106,8 @@
 
       isThinking = true;
       currentMood = 'thinking';
-      updateLiveDot();
-      setStageStatus('Nova 正在思考...');
+      syncStatusIndicators();
+      setStageStatus('Nova 思考中...');
       document.getElementById('send-btn').disabled = true;
 
       try {
@@ -942,15 +1116,11 @@
         moodHoldUntil = performance.now() + 4000;
         let badge = '';
         if (res.todoActionResult) {
-          if (res.todoActionResult.type === 'added') {
-            badge = `✓ 已加入待辦：${res.todoActionResult.item.text}`;
-          } else if (res.todoActionResult.type === 'completed') {
-            badge = `✓ 已完成待辦：${res.todoActionResult.item.text}`;
-          }
+          if (res.todoActionResult.type === 'added') badge = `✓ 已加入待辦：${res.todoActionResult.item.text}`;
+          else if (res.todoActionResult.type === 'completed') badge = `✓ 已完成待辦：${res.todoActionResult.item.text}`;
         }
         appendMessage('assistant', res.reply, badge);
         updateTodoBadge(res.pendingTodoCount);
-        setStageStatus('回覆完成 ✨');
         speakText(res.reply);
       } catch (err) {
         currentMood = 'surprised';
@@ -958,7 +1128,7 @@
         setStageStatus('連線異常');
       } finally {
         isThinking = false;
-        updateLiveDot();
+        syncStatusIndicators();
         document.getElementById('send-btn').disabled = false;
       }
     }
@@ -977,10 +1147,7 @@
       document.getElementById('cfg-api').value = botApiUrl;
       document.getElementById('cfg-liff').value = liffId;
       document.getElementById('cfg-vrm-url').value = vrmUrl;
-
-      if (vrmUrl) {
-        loadCustomVrm(vrmUrl);
-      }
+      if (vrmUrl) loadCustomVrm(vrmUrl);
     }
 
     async function boot() {
@@ -990,14 +1157,14 @@
 
       if (!botApiUrl || !liffId) {
         isConnected = false;
-        setStageStatus('預覽模式（請在 ⚙ 確認 GAS 網址與 LIFF ID）');
+        setStageStatus('預覽模式');
         appendMessage('assistant', '嗨！我是你的虛擬助手 Nova ✨ 點我可以跟我互動喔！');
         return;
       }
 
-      setStageStatus('正在驗證 LINE 身分...');
+      setStageStatus('驗證 LINE 身分中...');
       try {
-        await liff.init({ liffId: liffId });
+        await liff.init({ liffId });
         if (!liff.isLoggedIn()) {
           liff.login();
           return;
@@ -1007,7 +1174,7 @@
         isConnected = true;
 
         const name = initRes.assistantName || 'Nova';
-        document.getElementById('assistant-name').textContent = `${name} · 虛擬助手`;
+        document.getElementById('assistant-name').textContent = name;
         updateTodoBadge(initRes.pendingTodoCount);
 
         const hist = initRes.history || [];
@@ -1016,28 +1183,36 @@
         } else {
           const greeting =
             initRes.pendingTodoCount > 0
-              ? `嗨！我是 ${name}，你目前還有 ${initRes.pendingTodoCount} 件待辦未完成，想先聊聊天還是幫你整理待辦？`
+              ? `嗨！我是 ${name}，你還有 ${initRes.pendingTodoCount} 件待辦未完成，想先聊聊天還是幫你整理待辦？`
               : `嗨！我是你的虛擬助手 ${name}，今天過得還好嗎？點麥克風就能直接跟我說話喔！`;
           appendMessage('assistant', greeting);
         }
         currentMood = 'happy';
-        moodHoldUntil = performance.now() + 2600;
-        setStageStatus('已連線 ✨ 點麥克風或輸入文字跟我聊聊');
+        moodHoldUntil = performance.now() + 2400;
+        setStageStatus('隨時可以跟我說話');
       } catch (err) {
         isConnected = false;
         let msg = err && err.message ? err.message : String(err);
-        if (err && err.detectedUserId) {
-          msg += `\n偵測到的 LIFF userId：${err.detectedUserId}`;
-        }
-        setStageStatus('驗證失敗');
+        if (err && err.detectedUserId) msg += `\n偵測到的 LIFF userId：${err.detectedUserId}`;
+        setStageStatus('連線失敗');
         appendMessage('assistant', `無法連線：${msg}`);
       }
     }
 
-    // ==================== 6. UI 事件綁定 ====================
+    // UI 事件
     document.getElementById('send-btn').addEventListener('click', sendMessage);
     document.getElementById('msg-input').addEventListener('keydown', (e) => {
       if (e.key === 'Enter') sendMessage();
+    });
+
+    const hudBottom = document.getElementById('hud-bottom');
+    const expandBtn = document.getElementById('expand-btn');
+    const expandLabel = document.getElementById('expand-label');
+    const expandChevron = document.getElementById('expand-chevron');
+    expandBtn.addEventListener('click', () => {
+      const expanded = hudBottom.classList.toggle('is-expanded');
+      expandLabel.textContent = expanded ? '收合' : '展開對話';
+      expandChevron.style.transform = expanded ? 'rotate(180deg)' : '';
     });
 
     document.querySelectorAll('.quick-chip').forEach((btn) => {
@@ -1056,7 +1231,8 @@
 
     document.getElementById('voice-toggle').addEventListener('click', (e) => {
       voiceEnabled = !voiceEnabled;
-      e.currentTarget.textContent = voiceEnabled ? '🔊' : '🔇';
+      document.getElementById('icon-vol-on').hidden = !voiceEnabled;
+      document.getElementById('icon-vol-off').hidden = voiceEnabled;
       e.currentTarget.classList.toggle('is-muted', !voiceEnabled);
       if (!voiceEnabled && 'speechSynthesis' in window) window.speechSynthesis.cancel();
       showToast(voiceEnabled ? '已開啟語音朗讀' : '已靜音');
@@ -1070,9 +1246,8 @@
     document.getElementById('vrm-file').addEventListener('change', (e) => {
       const file = e.target.files && e.target.files[0];
       if (!file) return;
-      const blobUrl = URL.createObjectURL(file);
       settingsModal.hidden = true;
-      loadCustomVrm(blobUrl);
+      loadCustomVrm(URL.createObjectURL(file));
     });
 
     document.getElementById('save-settings-btn').addEventListener('click', () => {
@@ -1095,12 +1270,7 @@
 
     document.getElementById('clear-mem-btn').addEventListener('click', async () => {
       if (isConnected) {
-        try {
-          await callApi('avatar_clear');
-        } catch (err) {
-          showToast(err.message);
-          return;
-        }
+        try { await callApi('avatar_clear'); } catch (err) { showToast(err.message); return; }
       }
       document.getElementById('messages').textContent = '';
       appendMessage('assistant', '記憶已清空！我們從頭開始聊吧 ✨');
