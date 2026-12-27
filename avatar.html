@@ -701,6 +701,27 @@
       border-color: #7DD3FC;
       color: #F8FAFC;
     }
+    .remind-picker-dark {
+      border: 1px solid rgba(159, 180, 206, 0.28);
+      background: rgba(11, 18, 28, 0.72);
+      color: #E2E8F0;
+      border-radius: 999px;
+      padding: 3px 9px;
+      font-size: 11px;
+      font-family: inherit;
+      color-scheme: dark;
+      max-width: 175px;
+    }
+    .remind-tag-inline {
+      display: inline-block;
+      padding: 1px 6px;
+      border-radius: 999px;
+      font-size: 10px;
+      font-weight: 700;
+      background: rgba(251, 191, 36, 0.18);
+      color: #FDE68A;
+      margin-right: 4px;
+    }
 
     .img-tray-body {
       display: flex;
@@ -1113,7 +1134,7 @@
       <!-- 快記待辦內嵌托盤（不經 Gemini，直打 todo_add 秒記） -->
       <div class="tray-panel" id="quick-add-tray" hidden>
         <div class="tray-head">
-          <span>⚡ 快速新增待辦（直存清單）</span>
+          <span>⚡ 快速新增待辦（直存清單 ＋ 日曆提醒）</span>
           <button type="button" class="tray-close" id="close-quick-add" aria-label="關閉">×</button>
         </div>
         <div class="quick-add-row">
@@ -1126,6 +1147,13 @@
           <button type="button" class="opt-pill is-on" data-due="">無期限</button>
           <button type="button" class="opt-pill" data-due="today">今天</button>
           <button type="button" class="opt-pill" data-due="tomorrow">明天</button>
+        </div>
+        <div class="quick-add-opts">
+          <button type="button" class="opt-pill is-on" data-remind="">不提醒</button>
+          <button type="button" class="opt-pill" data-remind="30m">⏰ 30分後</button>
+          <button type="button" class="opt-pill" data-remind="1h">⏰ 1小時後</button>
+          <button type="button" class="opt-pill" data-remind="20:00">⏰ 今晚20:00</button>
+          <input id="quick-add-remind" class="remind-picker-dark" type="datetime-local" aria-label="自訂提醒時間" />
         </div>
       </div>
 
@@ -1308,6 +1336,7 @@
     let pendingImage = null; // { base64, mimeType, dataUrl, kb }
     let quickAddPrio = 'medium';
     let quickAddDue = '';
+    let quickAddRemind = '';
 
     // 擬真音節嘴型狀態（確保 iOS LINE 內建瀏覽器無聲時嘴巴仍自然開合）
     let speakScript = [];
@@ -2517,6 +2546,20 @@
       return `${y}-${m}-${day}`;
     }
 
+    function formatLocalDateTimeValue(dateObj) {
+      const y = dateObj.getFullYear();
+      const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+      const d = String(dateObj.getDate()).padStart(2, '0');
+      const hh = String(dateObj.getHours()).padStart(2, '0');
+      const mm = String(dateObj.getMinutes()).padStart(2, '0');
+      return `${y}-${m}-${d}T${hh}:${mm}`;
+    }
+
+    function normalizeRemindStr(val) {
+      const s = String(val || '').trim().replace('T', ' ');
+      return /^\d{4}-\d{2}-\d{2}\s\d{2}:\d{2}/.test(s) ? s.slice(0, 16) : '';
+    }
+
     function sortPendingTodos(list) {
       const prioRank = { high: 0, medium: 1, low: 2 };
       return list
@@ -2526,9 +2569,11 @@
           const pa = prioRank[a.priority] ?? 1;
           const pb = prioRank[b.priority] ?? 1;
           if (pa !== pb) return pa - pb;
-          if (a.dueDate && b.dueDate) return a.dueDate.localeCompare(b.dueDate);
-          if (a.dueDate) return -1;
-          if (b.dueDate) return 1;
+          const ta = a.remindAt || (a.dueDate ? `${a.dueDate} 23:59` : '');
+          const tb = b.remindAt || (b.dueDate ? `${b.dueDate} 23:59` : '');
+          if (ta && tb) return ta.localeCompare(tb);
+          if (ta) return -1;
+          if (tb) return 1;
           return 0;
         });
     }
@@ -2563,13 +2608,27 @@
         txt.textContent = item.text;
         body.appendChild(txt);
 
+        if (item.note) {
+          const noteLine = document.createElement('div');
+          noteLine.className = 'inline-todo-meta';
+          noteLine.style.color = '#CBD5E1';
+          noteLine.textContent = `📝 ${String(item.note).replace(/\s+/g, ' ').slice(0, 60)}`;
+          body.appendChild(noteLine);
+        }
+
         const meta = document.createElement('div');
         meta.className = 'inline-todo-meta';
         const pill = document.createElement('span');
         pill.className = `prio-pill prio-${item.priority || 'medium'}`;
         pill.textContent = item.priority === 'high' ? '優先' : item.priority === 'low' ? '低' : '一般';
         meta.appendChild(pill);
-        if (item.dueDate) {
+        if (item.remindAt) {
+          const remSpan = document.createElement('span');
+          remSpan.className = 'remind-tag-inline';
+          remSpan.textContent = `⏰ ${item.remindAt.slice(5)}`;
+          meta.appendChild(remSpan);
+        }
+        if (item.dueDate && (!item.remindAt || item.remindAt.slice(0, 10) !== item.dueDate)) {
           const dueSpan = document.createElement('span');
           dueSpan.textContent = `截止 ${item.dueDate}`;
           meta.appendChild(dueSpan);
@@ -2637,10 +2696,12 @@
       return card;
     }
 
-    // 直打 todo_add 秒記（跳過 Gemini，速度快 5 倍！）
-    async function addTodoFast(text, priority, dueDate, silentChat) {
+    // 直打 todo_add 秒記（跳過 Gemini，速度快 5 倍！支援 Google 日曆提醒）
+    async function addTodoFast(text, priority, dueDate, silentChat, remindAt) {
       const clean = String(text || '').trim();
       if (!clean) return;
+      const normRemind = normalizeRemindStr(remindAt);
+      const finalDue = dueDate || (normRemind ? normRemind.slice(0, 10) : '');
 
       const tempId = `t_opt_${Date.now()}`;
       const optimisticItem = {
@@ -2648,18 +2709,24 @@
         text: clean,
         done: false,
         priority: priority || 'medium',
-        dueDate: dueDate || '',
+        dueDate: finalDue,
+        remindAt: normRemind,
         createdAt: '剛剛',
       };
       cachedTodos = [optimisticItem, ...cachedTodos];
       updateTodoBadge(cachedTodos.filter((t) => !t.done).length);
 
       if (!silentChat) {
-        const reply = `好喔！已經幫你秒速記下「${clean}」了，目前共有 ${cachedTodos.filter((t) => !t.done).length} 件未完成。`;
+        const reply = normRemind
+          ? `好喔！已經記下「${clean}」，並幫你在 ${normRemind.slice(5)} 設定 Google 日曆準點提醒了！`
+          : `好喔！已經幫你秒速記下「${clean}」了，目前共有 ${cachedTodos.filter((t) => !t.done).length} 件未完成。`;
         currentMood = 'happy';
         moodHoldUntil = performance.now() + 2600;
+        const badges = normRemind
+          ? [`⏰ 已加入並設日曆提醒：${clean}（${normRemind.slice(5)}）`]
+          : [`⚡ 已加入待辦：${clean}`];
         appendMessage('assistant', reply, {
-          todoBadges: [`⚡ 已加入待辦：${clean}`],
+          todoBadges: badges,
           hideTools: true,
         });
         speakText(reply);
@@ -2670,9 +2737,13 @@
           const res = await callApi('todo_add', {
             text: clean,
             priority: priority || 'medium',
-            dueDate: dueDate || '',
+            dueDate: finalDue,
+            remindAt: normRemind,
           });
           if (Array.isArray(res.todos)) syncCachedTodos(res.todos);
+          if (normRemind && res.calendarSynced === false) {
+            showToast('待辦已存；日曆提醒需先在 GAS 執行一次 setupCalendarReminderAuth');
+          }
         } catch (err) {
           cachedTodos = cachedTodos.filter((t) => t.id !== tempId);
           updateTodoBadge(cachedTodos.filter((t) => !t.done).length);
@@ -2880,8 +2951,21 @@
             ? [res.todoActionResult]
             : [];
         results.forEach((r) => {
-          if (r.type === 'added' && r.item) todoBadges.push(`已加入待辦：${r.item.text}`);
-          else if (r.type === 'completed' && r.item) todoBadges.push(`已完成待辦：${r.item.text}`);
+          if (r.type === 'added' && r.item) {
+            if (r.item.remindAt) {
+              todoBadges.push(`⏰ 已加入並設日曆提醒：${r.item.text}（${r.item.remindAt.slice(5)}）`);
+            } else {
+              todoBadges.push(`已加入待辦：${r.item.text}`);
+            }
+          } else if (r.type === 'updated' && r.item) {
+            todoBadges.push(
+              r.item.remindAt
+                ? `✏️ 已更新待辦與日曆提醒：${r.item.text}（${r.item.remindAt.slice(5)}）`
+                : `✏️ 已更新待辦：${r.item.text}`
+            );
+          } else if (r.type === 'completed' && r.item) {
+            todoBadges.push(`已完成待辦：${r.item.text}`);
+          }
         });
 
         let memBadge = '';
@@ -3020,6 +3104,14 @@
     // 快記待辦托盤互動
     const quickAddTray = document.getElementById('quick-add-tray');
     const quickAddInput = document.getElementById('quick-add-input');
+    const quickAddRemindInput = document.getElementById('quick-add-remind');
+    function resetQuickRemindUI() {
+      quickAddRemind = '';
+      quickAddRemindInput.value = '';
+      quickAddTray.querySelectorAll('[data-remind]').forEach((b) => {
+        b.classList.toggle('is-on', b.dataset.remind === '');
+      });
+    }
     function openQuickAddTray() {
       clearPendingImage();
       setQuickMode('');
@@ -3040,12 +3132,44 @@
         quickAddTray.querySelectorAll('[data-due]').forEach((b) => b.classList.toggle('is-on', b === btn));
       });
     });
+    quickAddTray.querySelectorAll('[data-remind]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const preset = btn.dataset.remind || '';
+        quickAddTray.querySelectorAll('[data-remind]').forEach((b) => b.classList.toggle('is-on', b === btn));
+        if (!preset) {
+          quickAddRemind = '';
+          quickAddRemindInput.value = '';
+          return;
+        }
+        const now = new Date();
+        let target = null;
+        if (preset === '30m') target = new Date(now.getTime() + 30 * 60000);
+        else if (preset === '1h') target = new Date(now.getTime() + 60 * 60000);
+        else if (preset === '20:00') {
+          target = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 20, 0, 0);
+          if (target.getTime() <= now.getTime()) target.setDate(target.getDate() + 1);
+        }
+        if (target) {
+          const val = formatLocalDateTimeValue(target);
+          quickAddRemindInput.value = val;
+          quickAddRemind = normalizeRemindStr(val);
+        }
+      });
+    });
+    quickAddRemindInput.addEventListener('change', () => {
+      quickAddRemind = normalizeRemindStr(quickAddRemindInput.value);
+      quickAddTray.querySelectorAll('[data-remind]').forEach((b) => {
+        b.classList.toggle('is-on', !quickAddRemind && b.dataset.remind === '');
+      });
+    });
     async function submitQuickAdd() {
       const text = quickAddInput.value.trim();
       if (!text) return;
+      const rem = quickAddRemind || normalizeRemindStr(quickAddRemindInput.value);
       quickAddInput.value = '';
       quickAddTray.hidden = true;
-      await addTodoFast(text, quickAddPrio, quickAddDue, false);
+      resetQuickRemindUI();
+      await addTodoFast(text, quickAddPrio, quickAddDue, false, rem);
     }
     document.getElementById('quick-add-submit').addEventListener('click', submitQuickAdd);
     quickAddInput.addEventListener('keydown', (e) => {

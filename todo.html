@@ -251,13 +251,29 @@
       border-color: var(--ti-mid);
     }
 
-    .todo-body { flex: 1; min-width: 0; }
+    .todo-body { flex: 1; min-width: 0; cursor: pointer; }
     .todo-text {
       font-size: 15px;
       font-weight: 500;
       line-height: 1.45;
       color: var(--ink);
       word-break: break-word;
+    }
+    .todo-note-preview {
+      margin-top: 5px;
+      padding: 6px 9px;
+      border-radius: 9px;
+      background: #F4F2EE;
+      border-left: 2.5px solid #9FB4CE;
+      font-size: 12.5px;
+      line-height: 1.45;
+      color: #57534E;
+      white-space: pre-wrap;
+      word-break: break-word;
+      display: -webkit-box;
+      -webkit-line-clamp: 3;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
     }
     .todo-item.is-done .todo-text {
       text-decoration: line-through;
@@ -290,6 +306,147 @@
       background: #F2F0EC;
       color: #44403C;
       font-weight: 600;
+    }
+    .remind-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: #FEF3C7;
+      color: #92400E;
+      font-weight: 700;
+      border: 0;
+      font-size: 11px;
+      cursor: pointer;
+    }
+    .todo-item.is-done .remind-pill {
+      background: #E7E5E0;
+      color: #78716C;
+    }
+    .todo-actions {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      flex-shrink: 0;
+    }
+    .bell-btn {
+      border: 0;
+      background: transparent;
+      color: #A8A29E;
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+    .bell-btn:hover { color: var(--ti-mid); background: var(--ti-tint); }
+    .bell-btn.has-remind { color: #B45309; }
+    .modal-bg {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.45);
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      z-index: 50;
+    }
+    .sheet {
+      width: 100%;
+      max-width: 540px;
+      max-height: 86dvh;
+      overflow-y: auto;
+      background: var(--bg);
+      border-radius: 22px 22px 0 0;
+      padding: 14px 18px calc(22px + env(safe-area-inset-bottom));
+      box-shadow: 0 -10px 30px rgba(15, 23, 42, 0.2);
+    }
+    .sheet-handle {
+      width: 38px;
+      height: 4px;
+      border-radius: 99px;
+      background: #D6D3CD;
+      margin: 0 auto 12px;
+    }
+    .sheet-title {
+      font-size: 16px;
+      font-weight: 800;
+      color: var(--ti-mid);
+      margin: 0 0 12px;
+    }
+    .sheet-field {
+      margin-bottom: 12px;
+    }
+    .sheet-label {
+      display: block;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--ti-mid);
+      margin-bottom: 5px;
+    }
+    .sheet-sub {
+      font-size: 11.5px;
+      color: var(--muted);
+      margin: 4px 0 0;
+    }
+    .sheet-input,
+    .sheet-textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid #D6D3CD;
+      background: var(--card);
+      border-radius: 11px;
+      font-size: 16px;
+      color: var(--ink);
+      font-family: inherit;
+      outline: none;
+    }
+    .sheet-textarea {
+      resize: vertical;
+      min-height: 82px;
+      line-height: 1.5;
+      font-size: 15px;
+    }
+    .dock-note-wrap {
+      margin-top: 6px;
+    }
+    .dock-note-input {
+      width: 100%;
+      border: 1px solid var(--border);
+      background: #F8F7F4;
+      border-radius: 10px;
+      padding: 7px 10px;
+      font-size: 14.5px;
+      color: var(--ink);
+      font-family: inherit;
+      resize: none;
+      outline: none;
+    }
+    .sheet-presets {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin: 8px 0 4px;
+    }
+    .sheet-btns {
+      display: flex;
+      gap: 8px;
+      margin-top: 14px;
+    }
+    .btn-ghost {
+      height: 40px;
+      padding: 0 14px;
+      border: 1px solid #D6D3CD;
+      background: var(--card);
+      color: #44403C;
+      border-radius: 11px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
     }
     .del-btn {
       border: 0;
@@ -508,6 +665,9 @@
         <input id="todo-input" class="dock-input" type="text" placeholder="新增待辦事項..." maxlength="200" />
         <button id="add-btn" class="dock-submit" type="button">加入</button>
       </div>
+      <div class="dock-note-wrap" id="dock-note-wrap" hidden>
+        <textarea id="todo-note-input" class="dock-note-input" rows="2" maxlength="600" placeholder="補充備註內容（選填，同步寫入日曆提醒說明）..."></textarea>
+      </div>
       <div class="dock-options">
         <div class="chip-group" id="prio-group">
           <button type="button" class="opt-chip" data-prio="high">高優先</button>
@@ -515,10 +675,74 @@
           <button type="button" class="opt-chip" data-prio="low">低</button>
         </div>
         <div class="chip-group">
+          <button type="button" class="opt-chip" id="toggle-note-btn">📝 加備註</button>
           <button type="button" class="opt-chip" id="quick-today">今天</button>
           <button type="button" class="opt-chip" id="quick-tomorrow">明天</button>
           <input id="due-input" class="date-picker" type="date" aria-label="截止日期" />
         </div>
+      </div>
+      <div class="dock-options" style="margin-top:5px;padding-top:6px;">
+        <div class="chip-group">
+          <button type="button" class="opt-chip" id="remind-30m">⏰ 30分後</button>
+          <button type="button" class="opt-chip" id="remind-1h">⏰ 1小時後</button>
+          <button type="button" class="opt-chip" id="remind-clear" hidden>清除</button>
+        </div>
+        <input id="remind-input" class="date-picker" type="datetime-local" aria-label="日曆提醒時間" style="max-width:175px;" />
+      </div>
+    </div>
+  </div>
+
+  <!-- 完整編輯單筆待辦抽屜（標題 / 備註 / 優先級 / 截止日 / Google 日曆提醒） -->
+  <div class="modal-bg" id="edit-modal" hidden>
+    <div class="sheet">
+      <div class="sheet-handle"></div>
+      <h3 class="sheet-title">編輯待辦事項</h3>
+
+      <div class="sheet-field">
+        <label class="sheet-label" for="edit-text-input">待辦內容</label>
+        <input id="edit-text-input" class="sheet-input" type="text" maxlength="200" placeholder="輸入待辦標題..." />
+      </div>
+
+      <div class="sheet-field">
+        <label class="sheet-label" for="edit-note-input">備註內容（選填）</label>
+        <textarea id="edit-note-input" class="sheet-textarea" maxlength="600" placeholder="可寫下細節、地點、連結或注意事項（設定提醒時也會同步顯示在 Google 日曆裡）..."></textarea>
+      </div>
+
+      <div class="sheet-field">
+        <span class="sheet-label">優先級</span>
+        <div class="chip-group" id="edit-prio-group">
+          <button type="button" class="opt-chip" data-edit-prio="high">高優先</button>
+          <button type="button" class="opt-chip" data-edit-prio="medium">一般</button>
+          <button type="button" class="opt-chip" data-edit-prio="low">低</button>
+        </div>
+      </div>
+
+      <div class="sheet-field">
+        <label class="sheet-label" for="edit-due-input">截止日期</label>
+        <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+          <input id="edit-due-input" class="sheet-input" type="date" style="flex:1;min-width:150px;" />
+          <button type="button" class="opt-chip" id="edit-due-today">今天</button>
+          <button type="button" class="opt-chip" id="edit-due-tmr">明天</button>
+          <button type="button" class="opt-chip" id="edit-due-clear">清除</button>
+        </div>
+      </div>
+
+      <div class="sheet-field">
+        <label class="sheet-label" for="edit-remind-input">Google 日曆提醒時間</label>
+        <input id="edit-remind-input" class="sheet-input" type="datetime-local" />
+        <div class="sheet-presets">
+          <button type="button" class="opt-chip" data-edit-preset="30m">⏰ 30分後</button>
+          <button type="button" class="opt-chip" data-edit-preset="1h">⏰ 1小時後</button>
+          <button type="button" class="opt-chip" data-edit-preset="20:00">⏰ 今晚 20:00</button>
+          <button type="button" class="opt-chip" data-edit-preset="tmr9">⏰ 明早 09:00</button>
+          <button type="button" class="opt-chip" id="clear-edit-remind-btn">清除提醒</button>
+        </div>
+        <p class="sheet-sub">到點由系統原生日曆準時通知（免費無上限，勾選完成自動取消）</p>
+      </div>
+
+      <div class="sheet-btns">
+        <button type="button" class="dock-submit" id="save-edit-btn" style="flex:1;height:42px;">儲存變更</button>
+        <button type="button" class="btn-ghost" id="close-edit-btn" style="height:42px;">取消</button>
       </div>
     </div>
   </div>
@@ -539,6 +763,8 @@
     let todos = [];
     let activeFilter = 'pending';
     let selectedPrio = 'medium';
+    let editingTodoId = '';
+    let editingPrio = 'medium';
 
     // 顯示今天日期
     (function initTodayHeader() {
@@ -551,6 +777,31 @@
     function formatOffsetDate(days) {
       const d = new Date(Date.now() + days * 86400000);
       return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    function formatLocalDateTimeValue(d) {
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}T${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+    }
+
+    function normalizeRemindStr(val) {
+      const s = String(val || '').trim().replace('T', ' ');
+      return /^\d{4}-\d{2}-\d{2}\s\d{2}:\d{2}/.test(s) ? s.slice(0, 16) : '';
+    }
+
+    function computePresetDateTime(preset) {
+      const now = new Date();
+      if (preset === '30m') return formatLocalDateTimeValue(new Date(now.getTime() + 30 * 60000));
+      if (preset === '1h') return formatLocalDateTimeValue(new Date(now.getTime() + 60 * 60000));
+      if (preset === '20:00') {
+        const t = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 20, 0, 0);
+        if (t.getTime() <= now.getTime()) t.setDate(t.getDate() + 1);
+        return formatLocalDateTimeValue(t);
+      }
+      if (preset === 'tmr9') {
+        const t = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 9, 0, 0);
+        return formatLocalDateTimeValue(t);
+      }
+      return '';
     }
 
     function showToast(msg) {
@@ -641,10 +892,19 @@
 
         const body = document.createElement('div');
         body.className = 'todo-body';
+        body.addEventListener('click', () => openEditModal(item));
 
         const txt = document.createElement('div');
         txt.className = 'todo-text';
         txt.textContent = item.text;
+        body.appendChild(txt);
+
+        if (item.note) {
+          const noteEl = document.createElement('div');
+          noteEl.className = 'todo-note-preview';
+          noteEl.textContent = item.note;
+          body.appendChild(noteEl);
+        }
 
         const meta = document.createElement('div');
         meta.className = 'todo-meta';
@@ -654,7 +914,14 @@
         tag.textContent = prioLabel[item.priority] || '一般';
         meta.appendChild(tag);
 
-        if (item.dueDate) {
+        if (item.remindAt) {
+          const rem = document.createElement('span');
+          rem.className = 'remind-pill';
+          rem.textContent = `⏰ ${item.remindAt.slice(5)}`;
+          meta.appendChild(rem);
+        }
+
+        if (item.dueDate && (!item.remindAt || item.remindAt.slice(0, 10) !== item.dueDate)) {
           const due = document.createElement('span');
           due.className = 'due-pill';
           due.textContent = item.dueDate;
@@ -666,7 +933,18 @@
           meta.appendChild(ct);
         }
 
-        body.append(txt, meta);
+        body.appendChild(meta);
+
+        const actions = document.createElement('div');
+        actions.className = 'todo-actions';
+
+        const editBtn = document.createElement('button');
+        editBtn.type = 'button';
+        editBtn.className = `bell-btn${item.remindAt ? ' has-remind' : ''}`;
+        editBtn.innerHTML = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>';
+        editBtn.setAttribute('aria-label', '編輯待辦與備註');
+        editBtn.addEventListener('click', () => openEditModal(item));
+        actions.appendChild(editBtn);
 
         const del = document.createElement('button');
         del.type = 'button';
@@ -674,27 +952,105 @@
         del.innerHTML = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>';
         del.setAttribute('aria-label', '刪除');
         del.addEventListener('click', () => deleteItem(item.id));
+        actions.appendChild(del);
 
-        row.append(chk, body, del);
+        row.append(chk, body, actions);
         listEl.appendChild(row);
       });
     }
 
     async function addItem() {
       const input = document.getElementById('todo-input');
+      const noteEl = document.getElementById('todo-note-input');
       const dueEl = document.getElementById('due-input');
+      const remEl = document.getElementById('remind-input');
       const text = input.value.trim();
       if (!text) return;
+
+      const note = noteEl.value.trim();
+      const remindAt = normalizeRemindStr(remEl.value);
+      const dueDate = dueEl.value || (remindAt ? remindAt.slice(0, 10) : '');
 
       const btn = document.getElementById('add-btn');
       btn.disabled = true;
       try {
-        const res = await callApi('todo_add', { text, priority: selectedPrio, dueDate: dueEl.value || '' });
+        const res = await callApi('todo_add', { text, note, priority: selectedPrio, dueDate, remindAt });
         todos = res.todos || [];
         input.value = '';
+        noteEl.value = '';
+        document.getElementById('dock-note-wrap').hidden = true;
+        document.getElementById('toggle-note-btn').classList.remove('is-active');
         dueEl.value = '';
+        remEl.value = '';
+        document.getElementById('remind-clear').hidden = true;
         renderTodos();
-        showToast('已加入待辦');
+        if (remindAt) {
+          showToast(
+            res.calendarSynced
+              ? `已加入並同步日曆提醒（${remindAt.slice(5)}）`
+              : '已加入待辦（日曆需先在 GAS 執行 setupCalendarReminderAuth）'
+          );
+        } else {
+          showToast('已加入待辦');
+        }
+      } catch (err) {
+        showToast(err.message);
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    function openEditModal(item) {
+      editingTodoId = item.id;
+      editingPrio = item.priority || 'medium';
+      document.getElementById('edit-text-input').value = item.text || '';
+      document.getElementById('edit-note-input').value = item.note || '';
+      document.getElementById('edit-due-input').value = item.dueDate || '';
+      document.getElementById('edit-remind-input').value = item.remindAt
+        ? item.remindAt.replace(' ', 'T')
+        : '';
+      document.querySelectorAll('#edit-prio-group .opt-chip').forEach((b) => {
+        b.classList.toggle('is-active', b.dataset.editPrio === editingPrio);
+      });
+      document.getElementById('edit-modal').hidden = false;
+    }
+
+    async function saveEditedTodo() {
+      if (!editingTodoId) return;
+      const text = document.getElementById('edit-text-input').value.trim();
+      if (!text) {
+        showToast('待辦內容不能為空');
+        return;
+      }
+      const note = document.getElementById('edit-note-input').value.trim();
+      const dueDate = document.getElementById('edit-due-input').value || '';
+      const remindAt = normalizeRemindStr(document.getElementById('edit-remind-input').value);
+      const targetId = editingTodoId;
+
+      const btn = document.getElementById('save-edit-btn');
+      btn.disabled = true;
+      try {
+        const res = await callApi('todo_update', {
+          id: targetId,
+          text,
+          note,
+          priority: editingPrio,
+          dueDate,
+          remindAt,
+        });
+        todos = res.todos || todos;
+        document.getElementById('edit-modal').hidden = true;
+        editingTodoId = '';
+        renderTodos();
+        if (remindAt) {
+          showToast(
+            res.calendarSynced
+              ? `已儲存變更並同步日曆提醒（${remindAt.slice(5)}）`
+              : '已儲存變更（日曆提醒請先在 GAS 執行 setupCalendarReminderAuth）'
+          );
+        } else {
+          showToast('已儲存變更');
+        }
       } catch (err) {
         showToast(err.message);
       } finally {
@@ -812,6 +1168,63 @@
     document.getElementById('quick-tomorrow').addEventListener('click', () => {
       document.getElementById('due-input').value = formatOffsetDate(1);
     });
+
+    document.getElementById('toggle-note-btn').addEventListener('click', (e) => {
+      const wrap = document.getElementById('dock-note-wrap');
+      const show = wrap.hidden;
+      wrap.hidden = !show;
+      e.currentTarget.classList.toggle('is-active', show);
+      if (show) document.getElementById('todo-note-input').focus();
+    });
+
+    const dockRemindInput = document.getElementById('remind-input');
+    const dockRemindClear = document.getElementById('remind-clear');
+    function syncDockRemindClear() {
+      dockRemindClear.hidden = !dockRemindInput.value;
+    }
+    dockRemindInput.addEventListener('change', syncDockRemindClear);
+    document.getElementById('remind-30m').addEventListener('click', () => {
+      dockRemindInput.value = computePresetDateTime('30m');
+      syncDockRemindClear();
+    });
+    document.getElementById('remind-1h').addEventListener('click', () => {
+      dockRemindInput.value = computePresetDateTime('1h');
+      syncDockRemindClear();
+    });
+    dockRemindClear.addEventListener('click', () => {
+      dockRemindInput.value = '';
+      syncDockRemindClear();
+    });
+
+    const editModal = document.getElementById('edit-modal');
+    document.getElementById('close-edit-btn').addEventListener('click', () => { editModal.hidden = true; });
+    editModal.addEventListener('click', (e) => { if (e.target === editModal) editModal.hidden = true; });
+    document.getElementById('edit-prio-group').addEventListener('click', (e) => {
+      const btn = e.target.closest('.opt-chip');
+      if (!btn) return;
+      editingPrio = btn.dataset.editPrio || 'medium';
+      document.querySelectorAll('#edit-prio-group .opt-chip').forEach((b) => {
+        b.classList.toggle('is-active', b === btn);
+      });
+    });
+    document.getElementById('edit-due-today').addEventListener('click', () => {
+      document.getElementById('edit-due-input').value = formatOffsetDate(0);
+    });
+    document.getElementById('edit-due-tmr').addEventListener('click', () => {
+      document.getElementById('edit-due-input').value = formatOffsetDate(1);
+    });
+    document.getElementById('edit-due-clear').addEventListener('click', () => {
+      document.getElementById('edit-due-input').value = '';
+    });
+    document.querySelectorAll('[data-edit-preset]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.getElementById('edit-remind-input').value = computePresetDateTime(btn.dataset.editPreset);
+      });
+    });
+    document.getElementById('clear-edit-remind-btn').addEventListener('click', () => {
+      document.getElementById('edit-remind-input').value = '';
+    });
+    document.getElementById('save-edit-btn').addEventListener('click', saveEditedTodo);
 
     document.getElementById('prio-group').addEventListener('click', (e) => {
       const btn = e.target.closest('.opt-chip');
