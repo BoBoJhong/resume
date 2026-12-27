@@ -1100,9 +1100,79 @@
       border-radius: 999px;
       font-size: 12px;
       font-weight: 600;
-      z-index: 60;
+      z-index: 90;
       backdrop-filter: blur(10px);
       -webkit-backdrop-filter: blur(10px);
+    }
+
+    /* 產品級二次確認彈窗（高層級蓋在抽屜上方） */
+    .confirm-bg {
+      position: fixed;
+      inset: 0;
+      background: rgba(8, 13, 22, 0.68);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 80;
+    }
+    .confirm-card {
+      width: 100%;
+      max-width: 316px;
+      background: #FDFCFA;
+      color: #1F2329;
+      border: 1px solid #E6E3DC;
+      border-radius: 18px;
+      padding: 20px 18px 16px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.36);
+      text-align: center;
+      animation: confirmPop 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    @keyframes confirmPop {
+      from { opacity: 0; transform: scale(0.94); }
+      to { opacity: 1; transform: scale(1); }
+    }
+    .confirm-title {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 800;
+      color: #1F2329;
+    }
+    .confirm-desc {
+      margin: 8px 0 18px;
+      font-size: 13px;
+      line-height: 1.5;
+      color: #78716C;
+      word-break: break-word;
+    }
+    .confirm-actions {
+      display: flex;
+      gap: 8px;
+    }
+    .confirm-btn {
+      flex: 1;
+      height: 40px;
+      border-radius: 11px;
+      font-size: 13.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .confirm-btn.is-cancel {
+      border: 1px solid #D6D3CD;
+      background: #F4F2EE;
+      color: #44403C;
+    }
+    .confirm-btn.is-danger {
+      border: 0;
+      background: #DC2626;
+      color: #FFFFFF;
+    }
+    .confirm-btn.is-primary {
+      border: 0;
+      background: linear-gradient(135deg, #223042, #2E425B);
+      color: #FFFFFF;
     }
   </style>
 </head>
@@ -1339,6 +1409,17 @@
         <button type="button" class="btn-sec" id="reset-model-btn">預設 Nova</button>
         <button type="button" class="btn-sec" id="reload-3d-btn">重載 3D</button>
         <button type="button" class="btn-sec" id="clear-mem-btn">清空記憶</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="confirm-bg" id="confirm-modal" hidden>
+    <div class="confirm-card" role="dialog" aria-modal="true" aria-labelledby="confirm-title">
+      <h3 class="confirm-title" id="confirm-title">確定要執行嗎？</h3>
+      <p class="confirm-desc" id="confirm-desc"></p>
+      <div class="confirm-actions">
+        <button type="button" class="confirm-btn is-cancel" id="confirm-cancel-btn">取消</button>
+        <button type="button" class="confirm-btn is-danger" id="confirm-ok-btn">刪除</button>
       </div>
     </div>
   </div>
@@ -2272,6 +2353,35 @@
       showToast._t = setTimeout(() => { el.hidden = true; }, 2200);
     }
 
+    let confirmResolver = null;
+    function askConfirm(opts) {
+      const o = opts || {};
+      const modal = document.getElementById('confirm-modal');
+      const okBtn = document.getElementById('confirm-ok-btn');
+      document.getElementById('confirm-title').textContent = o.title || '確定要執行嗎？';
+      document.getElementById('confirm-desc').textContent = o.desc || '';
+      okBtn.textContent = o.confirmText || '刪除';
+      okBtn.className = `confirm-btn ${o.danger === false ? 'is-primary' : 'is-danger'}`;
+      modal.hidden = false;
+      return new Promise((resolve) => {
+        if (confirmResolver) confirmResolver(false);
+        confirmResolver = resolve;
+      });
+    }
+    function closeConfirm(result) {
+      document.getElementById('confirm-modal').hidden = true;
+      if (confirmResolver) {
+        const fn = confirmResolver;
+        confirmResolver = null;
+        fn(Boolean(result));
+      }
+    }
+    document.getElementById('confirm-cancel-btn').addEventListener('click', () => closeConfirm(false));
+    document.getElementById('confirm-ok-btn').addEventListener('click', () => closeConfirm(true));
+    document.getElementById('confirm-modal').addEventListener('click', (e) => {
+      if (e.target.id === 'confirm-modal') closeConfirm(false);
+    });
+
     function setStageStatus(msg) {
       document.getElementById('stage-status').textContent = msg;
     }
@@ -2435,6 +2545,12 @@
         del.setAttribute('aria-label', '刪除記憶');
         del.innerHTML = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>';
         del.addEventListener('click', async () => {
+          const ok = await askConfirm({
+            title: '確定要刪除這條長期記憶嗎？',
+            desc: `「${String(f.text || '').slice(0, 40)}」刪除後 Nova 將不再記得這件事。`,
+            confirmText: '刪除',
+          });
+          if (!ok) return;
           try {
             const res = await callApi('avatar_fact_delete', { id: f.id });
             renderFacts(res.facts || []);
@@ -2505,6 +2621,12 @@
         del.className = 'note-mini-btn is-danger';
         del.textContent = '刪除';
         del.addEventListener('click', async () => {
+          const ok = await askConfirm({
+            title: '確定要刪除這則筆記嗎？',
+            desc: `「${String(n.text || '').slice(0, 40)}」刪除後無法復原。`,
+            confirmText: '刪除',
+          });
+          if (!ok) return;
           cachedNotes = cachedNotes.filter((x) => x.id !== n.id);
           renderNotes(cachedNotes);
           if (isConnected) {
@@ -3355,6 +3477,12 @@
     });
 
     document.getElementById('clear-mem-btn').addEventListener('click', async () => {
+      const ok = await askConfirm({
+        title: '確定要清空對話記憶嗎？',
+        desc: '將清除近期對話紀錄（不會影響你的長期記憶、待辦清單與靈感筆記）。',
+        confirmText: '清空記憶',
+      });
+      if (!ok) return;
       if (isConnected) {
         try { await callApi('avatar_clear'); } catch (err) { showToast(err.message); return; }
       }
