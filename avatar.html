@@ -703,16 +703,35 @@
       border-color: #7DD3FC;
       color: #F8FAFC;
     }
-    .remind-picker-dark {
+    .remind-picker-pill {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
       border: 1px solid rgba(159, 180, 206, 0.28);
       background: rgba(11, 18, 28, 0.72);
-      color: #E2E8F0;
+      color: #CBD5E1;
       border-radius: 999px;
-      padding: 3px 9px;
+      padding: 4px 10px;
       font-size: 11px;
-      font-family: inherit;
-      color-scheme: dark;
-      max-width: 175px;
+      font-weight: 600;
+      cursor: pointer;
+      overflow: hidden;
+      white-space: nowrap;
+    }
+    .remind-picker-pill.is-on {
+      background: rgba(251, 191, 36, 0.22);
+      border-color: rgba(251, 191, 36, 0.65);
+      color: #FEF3C7;
+    }
+    .remind-picker-native {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      opacity: 0;
+      cursor: pointer;
+      font-size: 16px;
     }
     .remind-tag-inline {
       display: inline-block;
@@ -1160,7 +1179,7 @@
       <!-- 快記待辦內嵌托盤（不經 Gemini，直打 todo_add 秒記） -->
       <div class="tray-panel" id="quick-add-tray" hidden>
         <div class="tray-head">
-          <span>⚡ 快速新增待辦（直存清單 ＋ 日曆提醒）</span>
+          <span>快速新增待辦（直存清單・同步日曆）</span>
           <button type="button" class="tray-close" id="close-quick-add" aria-label="關閉">×</button>
         </div>
         <div class="quick-add-row">
@@ -1169,24 +1188,28 @@
         </div>
         <div class="quick-add-opts">
           <button type="button" class="opt-pill is-on" data-prio="medium">一般</button>
-          <button type="button" class="opt-pill" data-prio="high">🔥 高優先</button>
+          <button type="button" class="opt-pill" data-prio="high">高優先</button>
           <button type="button" class="opt-pill is-on" data-due="">無期限</button>
           <button type="button" class="opt-pill" data-due="today">今天</button>
           <button type="button" class="opt-pill" data-due="tomorrow">明天</button>
         </div>
         <div class="quick-add-opts">
           <button type="button" class="opt-pill is-on" data-remind="">不提醒</button>
-          <button type="button" class="opt-pill" data-remind="30m">⏰ 30分後</button>
-          <button type="button" class="opt-pill" data-remind="1h">⏰ 1小時後</button>
-          <button type="button" class="opt-pill" data-remind="20:00">⏰ 今晚20:00</button>
-          <input id="quick-add-remind" class="remind-picker-dark" type="datetime-local" aria-label="自訂提醒時間" />
+          <button type="button" class="opt-pill" data-remind="30m">30分後</button>
+          <button type="button" class="opt-pill" data-remind="1h">1小時後</button>
+          <button type="button" class="opt-pill" data-remind="20:00">今晚20:00</button>
+          <label class="remind-picker-pill" id="quick-remind-pill">
+            <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+            <span id="quick-remind-pill-text">自訂時間</span>
+            <input id="quick-add-remind" class="remind-picker-native" type="datetime-local" aria-label="自訂提醒時間" />
+          </label>
         </div>
       </div>
 
       <!-- 拍照／傳圖預覽托盤 -->
       <div class="tray-panel" id="img-tray" hidden>
         <div class="tray-head">
-          <span id="img-tray-title">📷 已選圖片，點下方指令或直接提問</span>
+          <span id="img-tray-title">已選圖片，點下方指令或直接提問</span>
           <button type="button" class="tray-close" id="close-img-tray" aria-label="移除圖片">×</button>
         </div>
         <div class="img-tray-body">
@@ -1201,7 +1224,7 @@
 
       <!-- 特殊模式橫幅（幫擬 LINE 回覆） -->
       <div class="mode-banner" id="mode-banner" hidden>
-        <span id="mode-banner-text">✍️ 幫擬 LINE 回覆模式：說出情境或貼上對方訊息</span>
+        <span id="mode-banner-text">擬稿模式：說出情境或貼上對方訊息</span>
         <button type="button" id="cancel-mode-btn">退出</button>
       </div>
 
@@ -2642,7 +2665,7 @@
           const noteLine = document.createElement('div');
           noteLine.className = 'inline-todo-meta';
           noteLine.style.color = '#CBD5E1';
-          noteLine.textContent = `📝 ${String(item.note).replace(/\s+/g, ' ').slice(0, 60)}`;
+          noteLine.textContent = `備註：${String(item.note).replace(/\s+/g, ' ').slice(0, 60)}`;
           body.appendChild(noteLine);
         }
 
@@ -2655,7 +2678,7 @@
         if (item.remindAt) {
           const remSpan = document.createElement('span');
           remSpan.className = 'remind-tag-inline';
-          remSpan.textContent = `⏰ ${item.remindAt.slice(5)}`;
+          remSpan.textContent = `提醒 ${item.remindAt.slice(5)}`;
           meta.appendChild(remSpan);
         }
         if (item.dueDate && (!item.remindAt || item.remindAt.slice(0, 10) !== item.dueDate)) {
@@ -2711,7 +2734,7 @@
         const cta = document.createElement('button');
         cta.type = 'button';
         cta.className = 'inline-card-cta';
-        cta.textContent = '✨ 請 Nova AI 幫我排細部建議';
+        cta.textContent = '請 Nova 安排細部建議';
         cta.addEventListener('click', () => {
           cta.disabled = true;
           cta.textContent = 'Nova 排程中...';
@@ -2753,8 +2776,8 @@
         currentMood = 'happy';
         moodHoldUntil = performance.now() + 2600;
         const badges = normRemind
-          ? [`⏰ 已加入並設日曆提醒：${clean}（${normRemind.slice(5)}）`]
-          : [`⚡ 已加入待辦：${clean}`];
+          ? [`已加入並設日曆提醒：${clean}（${normRemind.slice(5)}）`]
+          : [`已加入待辦：${clean}`];
         appendMessage('assistant', reply, {
           todoBadges: badges,
           hideTools: true,
@@ -2796,7 +2819,7 @@
       const topItem = pending[0];
       const msg = `目前還有 ${pending.length} 件待辦，最建議先處理「${topItem.text}」。做完可以直接在下面卡片打勾喔！`;
       currentMood = 'calm';
-      const card = buildInlineTodoCard(pending, `📋 待辦清單（${pending.length} 件）`, false);
+      const card = buildInlineTodoCard(pending, `待辦清單（${pending.length} 件）`, false);
       appendMessage('assistant', msg, { customCardEl: card, hideTools: true });
       speakText(msg);
     }
@@ -2815,7 +2838,7 @@
         const msg = `現在只有「${pending[0].text}」這一件，直接專心把它收掉就完工啦！`;
         currentMood = 'encourage';
         moodHoldUntil = performance.now() + 2600;
-        const card = buildInlineTodoCard(pending, '📊 優先排序', false);
+        const card = buildInlineTodoCard(pending, '優先排序', false);
         appendMessage('assistant', msg, { customCardEl: card, hideTools: true });
         speakText(msg);
         return;
@@ -2826,7 +2849,7 @@
           ? `已幫你依緊急度排好順序！有 ${highCount} 件高優先項目排在最前面，先從「${pending[0].text}」下手最快見效。`
           : `已幫你把 ${pending.length} 件待辦依截止日與優先度排好了，建議先從「${pending[0].text}」開始！`;
       currentMood = 'calm';
-      const card = buildInlineTodoCard(pending, '📊 建議執行順序（由上而下）', true);
+      const card = buildInlineTodoCard(pending, '建議執行順序（由上而下）', true);
       appendMessage('assistant', msg, { customCardEl: card, hideTools: true });
       speakText(msg);
     }
@@ -2983,15 +3006,15 @@
         results.forEach((r) => {
           if (r.type === 'added' && r.item) {
             if (r.item.remindAt) {
-              todoBadges.push(`⏰ 已加入並設日曆提醒：${r.item.text}（${r.item.remindAt.slice(5)}）`);
+              todoBadges.push(`已加入並設日曆提醒：${r.item.text}（${r.item.remindAt.slice(5)}）`);
             } else {
               todoBadges.push(`已加入待辦：${r.item.text}`);
             }
           } else if (r.type === 'updated' && r.item) {
             todoBadges.push(
               r.item.remindAt
-                ? `✏️ 已更新待辦與日曆提醒：${r.item.text}（${r.item.remindAt.slice(5)}）`
-                : `✏️ 已更新待辦：${r.item.text}`
+                ? `已更新待辦與日曆提醒：${r.item.text}（${r.item.remindAt.slice(5)}）`
+                : `已更新待辦：${r.item.text}`
             );
           } else if (r.type === 'completed' && r.item) {
             todoBadges.push(`已完成待辦：${r.item.text}`);
@@ -3006,7 +3029,7 @@
         let noteBadge = '';
         if (res.noteActionResult) {
           if (res.noteActionResult.type === 'added' && res.noteActionResult.note) {
-            noteBadge = `💡 已存筆記：${res.noteActionResult.note.text.slice(0, 24)}`;
+            noteBadge = `已存筆記：${res.noteActionResult.note.text.slice(0, 24)}`;
           } else if (res.noteActionResult.type === 'deleted') {
             noteBadge = '已更新備忘錄';
           }
@@ -3135,12 +3158,20 @@
     const quickAddTray = document.getElementById('quick-add-tray');
     const quickAddInput = document.getElementById('quick-add-input');
     const quickAddRemindInput = document.getElementById('quick-add-remind');
+    const quickRemindPill = document.getElementById('quick-remind-pill');
+    const quickRemindPillText = document.getElementById('quick-remind-pill-text');
+    function syncQuickRemindPill(isCustom) {
+      const rem = normalizeRemindStr(quickAddRemindInput.value);
+      quickRemindPill.classList.toggle('is-on', Boolean(rem && isCustom));
+      quickRemindPillText.textContent = rem ? rem.slice(5).replace('-', '/') : '自訂時間';
+    }
     function resetQuickRemindUI() {
       quickAddRemind = '';
       quickAddRemindInput.value = '';
       quickAddTray.querySelectorAll('[data-remind]').forEach((b) => {
         b.classList.toggle('is-on', b.dataset.remind === '');
       });
+      syncQuickRemindPill(false);
     }
     function openQuickAddTray() {
       clearPendingImage();
@@ -3169,6 +3200,7 @@
         if (!preset) {
           quickAddRemind = '';
           quickAddRemindInput.value = '';
+          syncQuickRemindPill(false);
           return;
         }
         const now = new Date();
@@ -3183,15 +3215,22 @@
           const val = formatLocalDateTimeValue(target);
           quickAddRemindInput.value = val;
           quickAddRemind = normalizeRemindStr(val);
+          syncQuickRemindPill(false);
         }
       });
     });
-    quickAddRemindInput.addEventListener('change', () => {
+    quickAddRemindInput.addEventListener('click', () => {
+      try { if (typeof quickAddRemindInput.showPicker === 'function') quickAddRemindInput.showPicker(); } catch (_) {}
+    });
+    const onQuickRemindManual = () => {
       quickAddRemind = normalizeRemindStr(quickAddRemindInput.value);
       quickAddTray.querySelectorAll('[data-remind]').forEach((b) => {
         b.classList.toggle('is-on', !quickAddRemind && b.dataset.remind === '');
       });
-    });
+      syncQuickRemindPill(true);
+    };
+    quickAddRemindInput.addEventListener('change', onQuickRemindManual);
+    quickAddRemindInput.addEventListener('input', onQuickRemindManual);
     async function submitQuickAdd() {
       const text = quickAddInput.value.trim();
       if (!text) return;
@@ -3219,7 +3258,7 @@
         quickAddTray.hidden = true;
         setQuickMode('');
         document.getElementById('img-tray-thumb').src = pendingImage.dataUrl;
-        document.getElementById('img-tray-title').textContent = `📷 已選圖片（${pendingImage.kb} KB），點指令或輸入問題`;
+        document.getElementById('img-tray-title').textContent = `已選圖片（${pendingImage.kb} KB），點指令或輸入問題`;
         document.getElementById('img-tray').hidden = false;
         document.getElementById('msg-input').focus();
       } catch (err) {
@@ -3331,7 +3370,7 @@
         try { await callApi('avatar_clear'); } catch (err) { showToast(err.message); return; }
       }
       document.getElementById('messages').textContent = '';
-      appendMessage('assistant', '記憶已清空！我們從頭開始聊吧 ✨');
+      appendMessage('assistant', '記憶已清空，我們從頭開始聊吧。');
       settingsModal.hidden = true;
       showToast('已清空對話記憶');
     });

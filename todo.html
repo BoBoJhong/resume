@@ -521,6 +521,9 @@
     }
     .chip-group { display: inline-flex; gap: 5px; }
     .opt-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
       border: 1px solid var(--border);
       background: #F4F2EE;
       color: #57534E;
@@ -539,14 +542,79 @@
       background: #991B1B;
       border-color: #991B1B;
     }
-    .date-picker {
+    .picker-pill {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
       border: 1px solid var(--border);
       background: #F4F2EE;
-      color: #44403C;
+      color: #57534E;
       border-radius: 8px;
-      padding: 3px 7px;
+      padding: 4px 9px;
       font-size: 11.5px;
-      font-family: inherit;
+      font-weight: 700;
+      cursor: pointer;
+      overflow: hidden;
+      white-space: nowrap;
+      transition: all 0.15s ease;
+    }
+    .picker-pill.has-value {
+      background: var(--ti-tint);
+      border-color: var(--ti-silver);
+      color: var(--ti-mid);
+    }
+    .picker-pill.is-remind.has-value {
+      background: #FEF3C7;
+      border-color: #FCD34D;
+      color: #92400E;
+    }
+    .picker-native {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      opacity: 0;
+      cursor: pointer;
+      font-size: 16px;
+    }
+    .picker-row-btn {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid #D6D3CD;
+      background: var(--card);
+      border-radius: 11px;
+      font-size: 14.5px;
+      font-weight: 600;
+      color: #78716C;
+      cursor: pointer;
+      overflow: hidden;
+    }
+    .picker-row-btn.has-value {
+      color: var(--ti-mid);
+      border-color: var(--ti-silver);
+      background: #F8FAFC;
+    }
+    .picker-row-btn.is-remind.has-value {
+      color: #92400E;
+      border-color: #FCD34D;
+      background: #FFFBEB;
+    }
+    .picker-row-left {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+    .picker-row-chev {
+      font-size: 16px;
+      color: #A8A29E;
+      flex-shrink: 0;
     }
 
     .bento {
@@ -675,19 +743,30 @@
           <button type="button" class="opt-chip" data-prio="low">低</button>
         </div>
         <div class="chip-group">
-          <button type="button" class="opt-chip" id="toggle-note-btn">📝 加備註</button>
+          <button type="button" class="opt-chip" id="toggle-note-btn"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>備註</button>
           <button type="button" class="opt-chip" id="quick-today">今天</button>
           <button type="button" class="opt-chip" id="quick-tomorrow">明天</button>
-          <input id="due-input" class="date-picker" type="date" aria-label="截止日期" />
+          <label class="picker-pill" id="due-pill">
+            <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+            <span id="due-pill-text">選日期</span>
+            <input id="due-input" class="picker-native" type="date" aria-label="截止日期" />
+          </label>
+          <button type="button" class="opt-chip" id="due-clear" hidden aria-label="清除截止日">×</button>
         </div>
       </div>
       <div class="dock-options" style="margin-top:5px;padding-top:6px;">
         <div class="chip-group">
-          <button type="button" class="opt-chip" id="remind-30m">⏰ 30分後</button>
-          <button type="button" class="opt-chip" id="remind-1h">⏰ 1小時後</button>
-          <button type="button" class="opt-chip" id="remind-clear" hidden>清除</button>
+          <button type="button" class="opt-chip" id="remind-30m">30分後</button>
+          <button type="button" class="opt-chip" id="remind-1h">1小時後</button>
         </div>
-        <input id="remind-input" class="date-picker" type="datetime-local" aria-label="日曆提醒時間" style="max-width:175px;" />
+        <div class="chip-group">
+          <label class="picker-pill is-remind" id="remind-pill">
+            <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+            <span id="remind-pill-text">自訂提醒時間</span>
+            <input id="remind-input" class="picker-native" type="datetime-local" aria-label="日曆提醒時間" />
+          </label>
+          <button type="button" class="opt-chip" id="remind-clear" hidden aria-label="清除提醒">×</button>
+        </div>
       </div>
     </div>
   </div>
@@ -718,23 +797,37 @@
       </div>
 
       <div class="sheet-field">
-        <label class="sheet-label" for="edit-due-input">截止日期</label>
-        <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
-          <input id="edit-due-input" class="sheet-input" type="date" style="flex:1;min-width:150px;" />
+        <span class="sheet-label">截止日期</span>
+        <label class="picker-row-btn" id="edit-due-pill">
+          <span class="picker-row-left">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+            <span id="edit-due-text">尚未設定截止日期（點擊選擇）</span>
+          </span>
+          <span class="picker-row-chev">›</span>
+          <input id="edit-due-input" class="picker-native" type="date" aria-label="截止日期" />
+        </label>
+        <div class="sheet-presets">
           <button type="button" class="opt-chip" id="edit-due-today">今天</button>
           <button type="button" class="opt-chip" id="edit-due-tmr">明天</button>
-          <button type="button" class="opt-chip" id="edit-due-clear">清除</button>
+          <button type="button" class="opt-chip" id="edit-due-clear">清除日期</button>
         </div>
       </div>
 
       <div class="sheet-field">
-        <label class="sheet-label" for="edit-remind-input">Google 日曆提醒時間</label>
-        <input id="edit-remind-input" class="sheet-input" type="datetime-local" />
+        <span class="sheet-label">Google 日曆提醒時間</span>
+        <label class="picker-row-btn is-remind" id="edit-remind-pill">
+          <span class="picker-row-left">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+            <span id="edit-remind-text">尚未設定提醒時間（點擊選擇）</span>
+          </span>
+          <span class="picker-row-chev">›</span>
+          <input id="edit-remind-input" class="picker-native" type="datetime-local" aria-label="Google 日曆提醒時間" />
+        </label>
         <div class="sheet-presets">
-          <button type="button" class="opt-chip" data-edit-preset="30m">⏰ 30分後</button>
-          <button type="button" class="opt-chip" data-edit-preset="1h">⏰ 1小時後</button>
-          <button type="button" class="opt-chip" data-edit-preset="20:00">⏰ 今晚 20:00</button>
-          <button type="button" class="opt-chip" data-edit-preset="tmr9">⏰ 明早 09:00</button>
+          <button type="button" class="opt-chip" data-edit-preset="30m">30分後</button>
+          <button type="button" class="opt-chip" data-edit-preset="1h">1小時後</button>
+          <button type="button" class="opt-chip" data-edit-preset="20:00">今晚 20:00</button>
+          <button type="button" class="opt-chip" data-edit-preset="tmr9">明早 09:00</button>
           <button type="button" class="opt-chip" id="clear-edit-remind-btn">清除提醒</button>
         </div>
         <p class="sheet-sub">到點由系統原生日曆準時通知（免費無上限，勾選完成自動取消）</p>
@@ -917,7 +1010,10 @@
         if (item.remindAt) {
           const rem = document.createElement('span');
           rem.className = 'remind-pill';
-          rem.textContent = `⏰ ${item.remindAt.slice(5)}`;
+          rem.innerHTML = '<svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>';
+          const remTxt = document.createElement('span');
+          remTxt.textContent = item.remindAt.slice(5);
+          rem.appendChild(remTxt);
           meta.appendChild(rem);
         }
 
@@ -982,7 +1078,7 @@
         document.getElementById('toggle-note-btn').classList.remove('is-active');
         dueEl.value = '';
         remEl.value = '';
-        document.getElementById('remind-clear').hidden = true;
+        syncDockPickerLabels();
         renderTodos();
         if (remindAt) {
           showToast(
@@ -1009,6 +1105,7 @@
       document.getElementById('edit-remind-input').value = item.remindAt
         ? item.remindAt.replace(' ', 'T')
         : '';
+      syncEditPickerLabels();
       document.querySelectorAll('#edit-prio-group .opt-chip').forEach((b) => {
         b.classList.toggle('is-active', b.dataset.editPrio === editingPrio);
       });
@@ -1162,11 +1259,71 @@
       boot();
     });
 
+    const dockDueInput = document.getElementById('due-input');
+    const dockDuePill = document.getElementById('due-pill');
+    const dockDueText = document.getElementById('due-pill-text');
+    const dockDueClear = document.getElementById('due-clear');
+    const dockRemindInput = document.getElementById('remind-input');
+    const dockRemindPill = document.getElementById('remind-pill');
+    const dockRemindText = document.getElementById('remind-pill-text');
+    const dockRemindClear = document.getElementById('remind-clear');
+
+    function syncDockPickerLabels() {
+      const dueVal = dockDueInput.value;
+      dockDuePill.classList.toggle('has-value', Boolean(dueVal));
+      dockDueText.textContent = dueVal ? dueVal.slice(5).replace('-', '/') : '選日期';
+      dockDueClear.hidden = !dueVal;
+
+      const remVal = normalizeRemindStr(dockRemindInput.value);
+      dockRemindPill.classList.toggle('has-value', Boolean(remVal));
+      dockRemindText.textContent = remVal ? remVal.slice(5).replace('-', '/') : '自訂提醒時間';
+      dockRemindClear.hidden = !remVal;
+    }
+
+    const editDueInput = document.getElementById('edit-due-input');
+    const editDuePill = document.getElementById('edit-due-pill');
+    const editDueText = document.getElementById('edit-due-text');
+    const editRemindInput = document.getElementById('edit-remind-input');
+    const editRemindPill = document.getElementById('edit-remind-pill');
+    const editRemindText = document.getElementById('edit-remind-text');
+
+    function syncEditPickerLabels() {
+      const dueVal = editDueInput.value;
+      editDuePill.classList.toggle('has-value', Boolean(dueVal));
+      editDueText.textContent = dueVal ? dueVal : '尚未設定截止日期（點擊選擇）';
+
+      const remVal = normalizeRemindStr(editRemindInput.value);
+      editRemindPill.classList.toggle('has-value', Boolean(remVal));
+      editRemindText.textContent = remVal ? remVal : '尚未設定提醒時間（點擊選擇）';
+    }
+
+    // 桌面瀏覽器相容：點擊原生透明 input 時優先展開日曆選擇器
+    [dockDueInput, dockRemindInput, editDueInput, editRemindInput].forEach((el) => {
+      el.addEventListener('click', () => {
+        try { if (typeof el.showPicker === 'function') el.showPicker(); } catch (_) {}
+      });
+    });
+
+    dockDueInput.addEventListener('change', syncDockPickerLabels);
+    dockDueInput.addEventListener('input', syncDockPickerLabels);
+    dockRemindInput.addEventListener('change', syncDockPickerLabels);
+    dockRemindInput.addEventListener('input', syncDockPickerLabels);
+    editDueInput.addEventListener('change', syncEditPickerLabels);
+    editDueInput.addEventListener('input', syncEditPickerLabels);
+    editRemindInput.addEventListener('change', syncEditPickerLabels);
+    editRemindInput.addEventListener('input', syncEditPickerLabels);
+
     document.getElementById('quick-today').addEventListener('click', () => {
-      document.getElementById('due-input').value = formatOffsetDate(0);
+      dockDueInput.value = formatOffsetDate(0);
+      syncDockPickerLabels();
     });
     document.getElementById('quick-tomorrow').addEventListener('click', () => {
-      document.getElementById('due-input').value = formatOffsetDate(1);
+      dockDueInput.value = formatOffsetDate(1);
+      syncDockPickerLabels();
+    });
+    dockDueClear.addEventListener('click', () => {
+      dockDueInput.value = '';
+      syncDockPickerLabels();
     });
 
     document.getElementById('toggle-note-btn').addEventListener('click', (e) => {
@@ -1177,23 +1334,17 @@
       if (show) document.getElementById('todo-note-input').focus();
     });
 
-    const dockRemindInput = document.getElementById('remind-input');
-    const dockRemindClear = document.getElementById('remind-clear');
-    function syncDockRemindClear() {
-      dockRemindClear.hidden = !dockRemindInput.value;
-    }
-    dockRemindInput.addEventListener('change', syncDockRemindClear);
     document.getElementById('remind-30m').addEventListener('click', () => {
       dockRemindInput.value = computePresetDateTime('30m');
-      syncDockRemindClear();
+      syncDockPickerLabels();
     });
     document.getElementById('remind-1h').addEventListener('click', () => {
       dockRemindInput.value = computePresetDateTime('1h');
-      syncDockRemindClear();
+      syncDockPickerLabels();
     });
     dockRemindClear.addEventListener('click', () => {
       dockRemindInput.value = '';
-      syncDockRemindClear();
+      syncDockPickerLabels();
     });
 
     const editModal = document.getElementById('edit-modal');
@@ -1208,21 +1359,26 @@
       });
     });
     document.getElementById('edit-due-today').addEventListener('click', () => {
-      document.getElementById('edit-due-input').value = formatOffsetDate(0);
+      editDueInput.value = formatOffsetDate(0);
+      syncEditPickerLabels();
     });
     document.getElementById('edit-due-tmr').addEventListener('click', () => {
-      document.getElementById('edit-due-input').value = formatOffsetDate(1);
+      editDueInput.value = formatOffsetDate(1);
+      syncEditPickerLabels();
     });
     document.getElementById('edit-due-clear').addEventListener('click', () => {
-      document.getElementById('edit-due-input').value = '';
+      editDueInput.value = '';
+      syncEditPickerLabels();
     });
     document.querySelectorAll('[data-edit-preset]').forEach((btn) => {
       btn.addEventListener('click', () => {
-        document.getElementById('edit-remind-input').value = computePresetDateTime(btn.dataset.editPreset);
+        editRemindInput.value = computePresetDateTime(btn.dataset.editPreset);
+        syncEditPickerLabels();
       });
     });
     document.getElementById('clear-edit-remind-btn').addEventListener('click', () => {
-      document.getElementById('edit-remind-input').value = '';
+      editRemindInput.value = '';
+      syncEditPickerLabels();
     });
     document.getElementById('save-edit-btn').addEventListener('click', saveEditedTodo);
 
