@@ -1145,8 +1145,8 @@
       <button type="button" class="vrm-retry-mini" id="vrm-retry-mini" hidden>重試 3D</button>
     </div>
 
-    <!-- 2D 即時先發＆降級備援舞台 -->
-    <div class="stage-layer" id="portrait-stage">
+    <!-- 2D 緊急降級備援舞台（僅在 WebGL / 3D 載入失敗時啟用，平時隱藏避免閃現舊版角色） -->
+    <div class="stage-layer" id="portrait-stage" hidden>
       <div class="portrait-card" id="portrait-card">
         <img class="portrait-img is-base" id="img-calm" src="./assets/nova/calm.jpg" alt="Nova" />
         <img class="portrait-img" id="img-blink" src="./assets/nova/blink.jpg" alt="" />
@@ -1189,11 +1189,6 @@
         <div class="quick-add-opts">
           <button type="button" class="opt-pill is-on" data-prio="medium">一般</button>
           <button type="button" class="opt-pill" data-prio="high">高優先</button>
-          <button type="button" class="opt-pill is-on" data-due="">無期限</button>
-          <button type="button" class="opt-pill" data-due="today">今天</button>
-          <button type="button" class="opt-pill" data-due="tomorrow">明天</button>
-        </div>
-        <div class="quick-add-opts">
           <button type="button" class="opt-pill is-on" data-remind="">不提醒</button>
           <button type="button" class="opt-pill" data-remind="30m">30分後</button>
           <button type="button" class="opt-pill" data-remind="1h">1小時後</button>
@@ -1757,7 +1752,8 @@
       lastLoadedVrmUrl = url;
       lastLoadedIsDefault = Boolean(isDefaultModel);
 
-      // 載入期間保持 2D 立繪可見，絕不黑屏或空白
+      // 載入 3D 期間隱藏 2D 舊版立繪，避免切換閃現不同角色
+      portraitStage.hidden = true;
       vrmSpinnerEl.hidden = false;
       vrmRetryMiniBtn.hidden = true;
       vrmLoaderEl.classList.remove('is-done');
@@ -3184,13 +3180,6 @@
       btn.addEventListener('click', () => {
         quickAddPrio = btn.dataset.prio || 'medium';
         quickAddTray.querySelectorAll('[data-prio]').forEach((b) => b.classList.toggle('is-on', b === btn));
-      });
-    });
-    quickAddTray.querySelectorAll('[data-due]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const val = btn.dataset.due || '';
-        quickAddDue = val === 'today' ? formatLocalDateOffset(0) : val === 'tomorrow' ? formatLocalDateOffset(1) : '';
-        quickAddTray.querySelectorAll('[data-due]').forEach((b) => b.classList.toggle('is-on', b === btn));
       });
     });
     quickAddTray.querySelectorAll('[data-remind]').forEach((btn) => {

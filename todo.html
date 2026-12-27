@@ -741,28 +741,14 @@
           <button type="button" class="opt-chip" data-prio="high">高優先</button>
           <button type="button" class="opt-chip is-active" data-prio="medium">一般</button>
           <button type="button" class="opt-chip" data-prio="low">低</button>
-        </div>
-        <div class="chip-group">
           <button type="button" class="opt-chip" id="toggle-note-btn"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>備註</button>
-          <button type="button" class="opt-chip" id="quick-today">今天</button>
-          <button type="button" class="opt-chip" id="quick-tomorrow">明天</button>
-          <label class="picker-pill" id="due-pill">
-            <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
-            <span id="due-pill-text">選日期</span>
-            <input id="due-input" class="picker-native" type="date" aria-label="截止日期" />
-          </label>
-          <button type="button" class="opt-chip" id="due-clear" hidden aria-label="清除截止日">×</button>
         </div>
-      </div>
-      <div class="dock-options" style="margin-top:5px;padding-top:6px;">
         <div class="chip-group">
           <button type="button" class="opt-chip" id="remind-30m">30分後</button>
           <button type="button" class="opt-chip" id="remind-1h">1小時後</button>
-        </div>
-        <div class="chip-group">
           <label class="picker-pill is-remind" id="remind-pill">
             <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-            <span id="remind-pill-text">自訂提醒時間</span>
+            <span id="remind-pill-text">提醒時間</span>
             <input id="remind-input" class="picker-native" type="datetime-local" aria-label="日曆提醒時間" />
           </label>
           <button type="button" class="opt-chip" id="remind-clear" hidden aria-label="清除提醒">×</button>
@@ -771,7 +757,7 @@
     </div>
   </div>
 
-  <!-- 完整編輯單筆待辦抽屜（標題 / 備註 / 優先級 / 截止日 / Google 日曆提醒） -->
+  <!-- 完整編輯單筆待辦抽屜（標題 / 備註 / 優先級 / Google 日曆提醒） -->
   <div class="modal-bg" id="edit-modal" hidden>
     <div class="sheet">
       <div class="sheet-handle"></div>
@@ -797,24 +783,7 @@
       </div>
 
       <div class="sheet-field">
-        <span class="sheet-label">截止日期</span>
-        <label class="picker-row-btn" id="edit-due-pill">
-          <span class="picker-row-left">
-            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
-            <span id="edit-due-text">尚未設定截止日期（點擊選擇）</span>
-          </span>
-          <span class="picker-row-chev">›</span>
-          <input id="edit-due-input" class="picker-native" type="date" aria-label="截止日期" />
-        </label>
-        <div class="sheet-presets">
-          <button type="button" class="opt-chip" id="edit-due-today">今天</button>
-          <button type="button" class="opt-chip" id="edit-due-tmr">明天</button>
-          <button type="button" class="opt-chip" id="edit-due-clear">清除日期</button>
-        </div>
-      </div>
-
-      <div class="sheet-field">
-        <span class="sheet-label">Google 日曆提醒時間</span>
+        <span class="sheet-label">提醒時間（同步 Google 日曆）</span>
         <label class="picker-row-btn is-remind" id="edit-remind-pill">
           <span class="picker-row-left">
             <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
@@ -1058,14 +1027,13 @@
     async function addItem() {
       const input = document.getElementById('todo-input');
       const noteEl = document.getElementById('todo-note-input');
-      const dueEl = document.getElementById('due-input');
       const remEl = document.getElementById('remind-input');
       const text = input.value.trim();
       if (!text) return;
 
       const note = noteEl.value.trim();
       const remindAt = normalizeRemindStr(remEl.value);
-      const dueDate = dueEl.value || (remindAt ? remindAt.slice(0, 10) : '');
+      const dueDate = remindAt ? remindAt.slice(0, 10) : '';
 
       const btn = document.getElementById('add-btn');
       btn.disabled = true;
@@ -1076,7 +1044,6 @@
         noteEl.value = '';
         document.getElementById('dock-note-wrap').hidden = true;
         document.getElementById('toggle-note-btn').classList.remove('is-active');
-        dueEl.value = '';
         remEl.value = '';
         syncDockPickerLabels();
         renderTodos();
@@ -1101,7 +1068,6 @@
       editingPrio = item.priority || 'medium';
       document.getElementById('edit-text-input').value = item.text || '';
       document.getElementById('edit-note-input').value = item.note || '';
-      document.getElementById('edit-due-input').value = item.dueDate || '';
       document.getElementById('edit-remind-input').value = item.remindAt
         ? item.remindAt.replace(' ', 'T')
         : '';
@@ -1120,8 +1086,8 @@
         return;
       }
       const note = document.getElementById('edit-note-input').value.trim();
-      const dueDate = document.getElementById('edit-due-input').value || '';
       const remindAt = normalizeRemindStr(document.getElementById('edit-remind-input').value);
+      const dueDate = remindAt ? remindAt.slice(0, 10) : '';
       const targetId = editingTodoId;
 
       const btn = document.getElementById('save-edit-btn');
@@ -1259,72 +1225,39 @@
       boot();
     });
 
-    const dockDueInput = document.getElementById('due-input');
-    const dockDuePill = document.getElementById('due-pill');
-    const dockDueText = document.getElementById('due-pill-text');
-    const dockDueClear = document.getElementById('due-clear');
     const dockRemindInput = document.getElementById('remind-input');
     const dockRemindPill = document.getElementById('remind-pill');
     const dockRemindText = document.getElementById('remind-pill-text');
     const dockRemindClear = document.getElementById('remind-clear');
 
     function syncDockPickerLabels() {
-      const dueVal = dockDueInput.value;
-      dockDuePill.classList.toggle('has-value', Boolean(dueVal));
-      dockDueText.textContent = dueVal ? dueVal.slice(5).replace('-', '/') : '選日期';
-      dockDueClear.hidden = !dueVal;
-
       const remVal = normalizeRemindStr(dockRemindInput.value);
       dockRemindPill.classList.toggle('has-value', Boolean(remVal));
-      dockRemindText.textContent = remVal ? remVal.slice(5).replace('-', '/') : '自訂提醒時間';
+      dockRemindText.textContent = remVal ? remVal.slice(5).replace('-', '/') : '提醒時間';
       dockRemindClear.hidden = !remVal;
     }
 
-    const editDueInput = document.getElementById('edit-due-input');
-    const editDuePill = document.getElementById('edit-due-pill');
-    const editDueText = document.getElementById('edit-due-text');
     const editRemindInput = document.getElementById('edit-remind-input');
     const editRemindPill = document.getElementById('edit-remind-pill');
     const editRemindText = document.getElementById('edit-remind-text');
 
     function syncEditPickerLabels() {
-      const dueVal = editDueInput.value;
-      editDuePill.classList.toggle('has-value', Boolean(dueVal));
-      editDueText.textContent = dueVal ? dueVal : '尚未設定截止日期（點擊選擇）';
-
       const remVal = normalizeRemindStr(editRemindInput.value);
       editRemindPill.classList.toggle('has-value', Boolean(remVal));
       editRemindText.textContent = remVal ? remVal : '尚未設定提醒時間（點擊選擇）';
     }
 
     // 桌面瀏覽器相容：點擊原生透明 input 時優先展開日曆選擇器
-    [dockDueInput, dockRemindInput, editDueInput, editRemindInput].forEach((el) => {
+    [dockRemindInput, editRemindInput].forEach((el) => {
       el.addEventListener('click', () => {
         try { if (typeof el.showPicker === 'function') el.showPicker(); } catch (_) {}
       });
     });
 
-    dockDueInput.addEventListener('change', syncDockPickerLabels);
-    dockDueInput.addEventListener('input', syncDockPickerLabels);
     dockRemindInput.addEventListener('change', syncDockPickerLabels);
     dockRemindInput.addEventListener('input', syncDockPickerLabels);
-    editDueInput.addEventListener('change', syncEditPickerLabels);
-    editDueInput.addEventListener('input', syncEditPickerLabels);
     editRemindInput.addEventListener('change', syncEditPickerLabels);
     editRemindInput.addEventListener('input', syncEditPickerLabels);
-
-    document.getElementById('quick-today').addEventListener('click', () => {
-      dockDueInput.value = formatOffsetDate(0);
-      syncDockPickerLabels();
-    });
-    document.getElementById('quick-tomorrow').addEventListener('click', () => {
-      dockDueInput.value = formatOffsetDate(1);
-      syncDockPickerLabels();
-    });
-    dockDueClear.addEventListener('click', () => {
-      dockDueInput.value = '';
-      syncDockPickerLabels();
-    });
 
     document.getElementById('toggle-note-btn').addEventListener('click', (e) => {
       const wrap = document.getElementById('dock-note-wrap');
@@ -1357,18 +1290,6 @@
       document.querySelectorAll('#edit-prio-group .opt-chip').forEach((b) => {
         b.classList.toggle('is-active', b === btn);
       });
-    });
-    document.getElementById('edit-due-today').addEventListener('click', () => {
-      editDueInput.value = formatOffsetDate(0);
-      syncEditPickerLabels();
-    });
-    document.getElementById('edit-due-tmr').addEventListener('click', () => {
-      editDueInput.value = formatOffsetDate(1);
-      syncEditPickerLabels();
-    });
-    document.getElementById('edit-due-clear').addEventListener('click', () => {
-      editDueInput.value = '';
-      syncEditPickerLabels();
     });
     document.querySelectorAll('[data-edit-preset]').forEach((btn) => {
       btn.addEventListener('click', () => {
