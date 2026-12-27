@@ -334,6 +334,7 @@
       justify-content: center;
       gap: 8px;
       padding: 0 16px 8px;
+      flex-shrink: 0;
     }
     .status-pill {
       display: inline-flex;
@@ -390,8 +391,8 @@
 
     /* 懸浮玻璃對話流（頂部平滑淡出，不遮擋角色臉部） */
     .messages {
-      flex: 1;
-      min-height: 92px;
+      flex: 1 1 auto;
+      min-height: 0;
       overflow-y: auto;
       padding: 18px 16px 8px;
       display: flex;
@@ -620,6 +621,7 @@
 
     /* 輸入列上方附加托盤（快記待辦 / 圖片預覽 / 擬回覆模式） */
     .tray-panel {
+      flex-shrink: 0;
       margin: 0 14px 6px;
       padding: 9px 11px;
       border-radius: 16px;
@@ -755,6 +757,7 @@
     .img-quick-btn:active { background: rgba(125, 211, 252, 0.28); }
 
     .mode-banner {
+      flex-shrink: 0;
       margin: 0 14px 6px;
       padding: 6px 12px;
       border-radius: 999px;
@@ -858,13 +861,33 @@
     }
     .fact-del:hover { color: #DC2626; background: #FEE2E2; }
 
-    /* 快捷膠囊列 */
+    /* 快捷膠囊列（固定高度防壓縮，Nova 思考／回覆時平滑收起、結束自動滑出） */
     .quick-row {
       display: flex;
+      align-items: center;
       gap: 7px;
       padding: 6px 16px 8px;
       overflow-x: auto;
+      overflow-y: hidden;
+      -webkit-overflow-scrolling: touch;
       scrollbar-width: none;
+      flex-shrink: 0;
+      max-height: 54px;
+      opacity: 1;
+      transform: translateY(0);
+      transition:
+        max-height 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+        opacity 0.2s ease,
+        padding 0.24s ease,
+        transform 0.24s ease;
+    }
+    .quick-row.is-collapsed {
+      max-height: 0;
+      padding-top: 0;
+      padding-bottom: 0;
+      opacity: 0;
+      transform: translateY(6px);
+      pointer-events: none;
     }
     .quick-row::-webkit-scrollbar { display: none; }
     .quick-chip {
@@ -872,13 +895,15 @@
       align-items: center;
       gap: 5px;
       flex-shrink: 0;
+      white-space: nowrap;
+      height: 32px;
       border: 1px solid rgba(159, 180, 206, 0.22);
       background: rgba(255, 255, 255, 0.07);
       backdrop-filter: blur(12px);
       -webkit-backdrop-filter: blur(12px);
       color: #DCE6F2;
       border-radius: 999px;
-      padding: 6px 12px;
+      padding: 0 12px;
       font-size: 12px;
       font-weight: 600;
       cursor: pointer;
@@ -891,6 +916,7 @@
 
     /* 浮動玻璃膠囊輸入塢 */
     .composer-wrap {
+      flex-shrink: 0;
       padding: 2px 14px 4px;
     }
     .composer {
@@ -1179,7 +1205,7 @@
         <button type="button" id="cancel-mode-btn">退出</button>
       </div>
 
-      <div class="quick-row">
+      <div class="quick-row" id="quick-row">
         <button type="button" class="quick-chip" data-action="todos">
           <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
           <span>今日待辦</span>
@@ -2093,9 +2119,13 @@
     function syncStatusIndicators() {
       const dot = document.getElementById('live-dot');
       const pill = document.getElementById('status-pill');
+      const quickRowEl = document.getElementById('quick-row');
       dot.classList.toggle('is-thinking', isThinking);
       dot.classList.toggle('is-speaking', isSpeaking);
       pill.classList.toggle('is-active', isSpeaking || isListening || isThinking);
+      if (quickRowEl) {
+        quickRowEl.classList.toggle('is-collapsed', isThinking || isSpeaking);
+      }
     }
 
     function stopSpeakingAnimation() {
@@ -3252,7 +3282,10 @@
       document.getElementById('icon-vol-on').hidden = !voiceEnabled;
       document.getElementById('icon-vol-off').hidden = voiceEnabled;
       e.currentTarget.classList.toggle('is-muted', !voiceEnabled);
-      if (!voiceEnabled && 'speechSynthesis' in window) window.speechSynthesis.cancel();
+      if (!voiceEnabled) {
+        if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+        if (isSpeaking) stopSpeakingAnimation();
+      }
       showToast(voiceEnabled ? '已開啟語音朗讀' : '已靜音');
     });
 
