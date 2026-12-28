@@ -431,6 +431,10 @@
     .status-pill.is-active .wave-bar {
       animation: waveBounce 0.7s ease-in-out infinite;
     }
+    .status-pill.is-live-meter .wave-bar {
+      animation: none;
+      background: #4ADE80;
+    }
     .status-pill.is-active .wave-bar:nth-child(2) { animation-delay: 0.12s; }
     .status-pill.is-active .wave-bar:nth-child(3) { animation-delay: 0.24s; }
     .status-pill.is-active .wave-bar:nth-child(4) { animation-delay: 0.36s; }
@@ -1593,7 +1597,7 @@
     let isConnected = false;
     let voiceEnabled = true;
     let callMode = false;
-    let callIdleRetries = 0;
+    let isTranscribing = false;
     let callRestartTimer = null;
     let voicePrefs = { voiceURI: '', rate: 1.05, pitch: 1.08 };
     let themeModePref = localStorage.getItem(STORAGE_THEME_PREF_KEY) || 'auto';
@@ -2591,16 +2595,17 @@
       loadVrmModel(DEFAULT_VRM_URL, true);
     }
 
-    // 語音朗讀與辨識（附帶 iOS LINE 內建瀏覽器嘴型同步保底）
+    // 語音朗讀與錄音狀態指示
     function syncStatusIndicators() {
       const dot = document.getElementById('live-dot');
       const pill = document.getElementById('status-pill');
       const quickRowEl = document.getElementById('quick-row');
-      dot.classList.toggle('is-thinking', isThinking);
+      dot.classList.toggle('is-thinking', isThinking || isTranscribing);
       dot.classList.toggle('is-speaking', isSpeaking);
-      pill.classList.toggle('is-active', isSpeaking || isListening || isThinking);
+      pill.classList.toggle('is-active', isSpeaking || isListening || isThinking || isTranscribing);
+      pill.classList.toggle('is-live-meter', isListening);
       if (quickRowEl) {
-        quickRowEl.classList.toggle('is-collapsed', isThinking || isSpeaking);
+        quickRowEl.classList.toggle('is-collapsed', isThinking || isSpeaking || isTranscribing);
       }
     }
 
@@ -2680,23 +2685,17 @@
       if (pill) pill.classList.remove('is-tap-resume');
     }
 
-    function scheduleCallModeListen(delayMs = 950) {
-      if (!callMode || !SpeechRecognition) return;
+    function scheduleCallModeListen(delayMs = 750) {
+      if (!callMode || !hasMicRecordSupport) return;
       clearTimeout(callRestartTimer);
       callRestartTimer = setTimeout(() => {
-        if (!callMode || isThinking || isSpeaking || isListening) return;
-        // 確保 iOS speechSynthesis 已徹底釋放音訊，避免與 SFSpeechRecognizer 撞車
+        if (!callMode || isThinking || isSpeaking || isListening || isTranscribing) return;
+        // 確保 iOS speechSynthesis 已徹底釋放音訊再重新開啟麥克風
         if ('speechSynthesis' in window && (window.speechSynthesis.speaking || window.speechSynthesis.pending)) {
           scheduleCallModeListen(380);
           return;
         }
-        // 若上一輪原生麥克風還在收尾，多等一小段避免兩個辨識實例重疊
-        if (nativeRecClosing) {
-          scheduleCallModeListen(350);
-          return;
-        }
-        callIdleRetries = 0;
-        startRecognitionSafe(false);
+        startVoiceRecording('call', false);
       }, delayMs);
     }
 
@@ -2707,13 +2706,13 @@
       clearSpeakTimers();
       isSpeaking = false;
       moodHoldUntil = performance.now() + 2400;
-      if (!isThinking && !isListening) {
+      if (!isThinking && !isListening && !isTranscribing) {
         setStageStatus(callMode ? '通話中・準備聽下一句...' : '隨時可以跟我說話');
       }
       syncStatusIndicators();
-      // 免手持通話模式：等 iOS AVAudioSession 徹底從 Playback 切回 Record 再自動開麥
-      if (!skipCallRestart && wasSpeaking && callMode && !isThinking && !isListening && SpeechRecognition) {
-        scheduleCallModeListen(950);
+      // 免手持通話模式：Nova 講完後自動開啟下一輪 Gemini 原生錄音（完全繞開 iOS SpeechRecognition Bug）
+      if (!skipCallRestart && wasSpeaking && callMode && !isThinking && !isListening && !isTranscribing && hasMicRecordSupport) {
+        scheduleCallModeListen(750);
       }
     }
 
@@ -2828,7 +2827,7 @@
         }
       };
 
-      // 若上一輪剛在朗讀才 cancel（避免 iOS 無故 cancel 造成後續 speak 卡住）；若麥克風剛關閉則等 280ms 讓音訊釋放
+      // 若上一輪剛在朗讀才 cancel（避免 iOS 無故 cancel 造成後續 speak 卡住）；若麥克風剛關閉則等 220ms 讓音訊切回主喇叭
       let waitMs = 0;
       try {
         if (window.speechSynthesis.speaking || window.speechSynthesis.pending) {
@@ -2836,8 +2835,8 @@
           waitMs = Math.max(waitMs, 90);
         }
       } catch (_) {}
-      if (nativeRecClosing || (lastRecEndedAt && performance.now() - lastRecEndedAt < 260)) {
-        waitMs = Math.max(waitMs, 280);
+      if (lastMicReleasedAt && performance.now() - lastMicReleasedAt < 240) {
+        waitMs = Math.max(waitMs, 240);
       }
       if (waitMs > 0) {
         speakDelayTimer = setTimeout(launchUtterance, waitMs);
@@ -2846,79 +2845,191 @@
       }
     }
 
-    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-    let recognition = null;
-    let recognitionSeq = 0;
-    let recognitionWatchdog = null;
-    let speechSilenceTimer = null;
-    let nativeRecClosing = false;
-    let lastRecEndedAt = 0;
-    let latestInterimTranscript = '';
-    let gotSpeechResultInTurn = false;
+    // ==================== Gemini 原生語音錄音引擎（MediaRecorder ＋ WAV 備援 ＋ 即時音量 VAD） ====================
+    // 完全繞開 iOS WKWebView 壞掉的 webkitSpeechRecognition：
+    // 1. 輸入列麥克風：錄音 -> Gemini 精準轉繁中文字 -> 填入輸入列供編輯確認
+    // 2. 通話模式：錄音 -> 自動偵測講完停頓 1.45 秒送出 -> Gemini 同時轉文字＋回覆＋排待辦 -> 唸完自動續聽
+    const hasMicRecordSupport = Boolean(
+      navigator.mediaDevices && typeof navigator.mediaDevices.getUserMedia === 'function'
+    );
     const micBtn = document.getElementById('mic-btn');
     const callModeBtn = document.getElementById('call-mode-btn');
     const callModeLabel = document.getElementById('call-mode-label');
+    const waveBarEls = Array.from(document.querySelectorAll('#status-pill .wave-bar'));
 
-    function teardownRecognition(shouldAbort = true) {
-      clearTimeout(recognitionWatchdog);
-      recognitionWatchdog = null;
-      clearTimeout(speechSilenceTimer);
-      speechSilenceTimer = null;
-      if (recognition) {
-        const old = recognition;
-        recognition = null;
-        nativeRecClosing = true;
-        old.onstart = null;
-        old.onresult = null;
-        old.onerror = () => {
-          nativeRecClosing = false;
-          lastRecEndedAt = performance.now();
-        };
-        old.onend = () => {
-          nativeRecClosing = false;
-          lastRecEndedAt = performance.now();
-        };
-        old.onspeechend = null;
-        setTimeout(() => { nativeRecClosing = false; }, 1200);
-        try {
-          if (shouldAbort) old.abort();
-          else old.stop();
-        } catch (_) {
-          nativeRecClosing = false;
-          lastRecEndedAt = performance.now();
+    let sharedAudioCtx = null;
+    let lastMicReleasedAt = 0;
+    let activeRecSession = null;
+    let recSessionSeq = 0;
+
+    function ensureAudioContext() {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return null;
+      try {
+        if (!sharedAudioCtx) sharedAudioCtx = new Ctx();
+        if (sharedAudioCtx.state === 'suspended') {
+          sharedAudioCtx.resume().catch(() => {});
         }
+        return sharedAudioCtx;
+      } catch (_) {
+        return null;
       }
-      isListening = false;
-      micBtn.classList.remove('is-listening');
+    }
+
+    function resetWaveBars() {
+      waveBarEls.forEach((b) => { b.style.height = ''; });
+    }
+
+    function updateWaveBarsFromRms(rms) {
+      const level = Math.min(1, rms * 14);
+      const weights = [0.65, 1.0, 0.85, 0.6];
+      waveBarEls.forEach((b, idx) => {
+        const h = Math.round(4 + level * 11 * weights[idx % weights.length]);
+        b.style.height = `${Math.max(4, Math.min(15, h))}px`;
+      });
+    }
+
+    function pickSupportedAudioMime() {
+      if (typeof MediaRecorder === 'undefined' || typeof MediaRecorder.isTypeSupported !== 'function') {
+        return '';
+      }
+      const candidates = [
+        'audio/mp4',
+        'audio/webm;codecs=opus',
+        'audio/webm',
+        'audio/ogg;codecs=opus',
+      ];
+      for (let i = 0; i < candidates.length; i++) {
+        try {
+          if (MediaRecorder.isTypeSupported(candidates[i])) return candidates[i];
+        } catch (_) {}
+      }
+      return '';
+    }
+
+    function blobToBase64Payload(blob) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const dataUrl = String(reader.result || '');
+          const idx = dataUrl.indexOf(',');
+          if (idx === -1) {
+            reject(new Error('語音編碼失敗'));
+            return;
+          }
+          resolve(dataUrl.slice(idx + 1));
+        };
+        reader.onerror = () => reject(new Error('讀取錄音資料失敗'));
+        reader.readAsDataURL(blob);
+      });
+    }
+
+    // 備援：若極少數環境不支援 MediaRecorder，直接將 PCM 降採樣為 16kHz 單聲道 WAV
+    function encodePcmToWavBlob(floatChunks, inputSampleRate) {
+      let totalLen = 0;
+      for (let i = 0; i < floatChunks.length; i++) totalLen += floatChunks[i].length;
+      const merged = new Float32Array(totalLen);
+      let offset = 0;
+      for (let i = 0; i < floatChunks.length; i++) {
+        merged.set(floatChunks[i], offset);
+        offset += floatChunks[i].length;
+      }
+      const targetRate = 16000;
+      const ratio = inputSampleRate / targetRate;
+      const outLen = Math.max(1, Math.floor(merged.length / ratio));
+      const buffer = new ArrayBuffer(44 + outLen * 2);
+      const view = new DataView(buffer);
+      const writeStr = (pos, str) => {
+        for (let i = 0; i < str.length; i++) view.setUint8(pos + i, str.charCodeAt(i));
+      };
+      writeStr(0, 'RIFF');
+      view.setUint32(4, 36 + outLen * 2, true);
+      writeStr(8, 'WAVE');
+      writeStr(12, 'fmt ');
+      view.setUint32(16, 16, true);
+      view.setUint16(20, 1, true);
+      view.setUint16(22, 1, true);
+      view.setUint32(24, targetRate, true);
+      view.setUint32(28, targetRate * 2, true);
+      view.setUint16(32, 2, true);
+      view.setUint16(34, 16, true);
+      writeStr(36, 'data');
+      view.setUint32(40, outLen * 2, true);
+      let pos = 44;
+      for (let i = 0; i < outLen; i++) {
+        const s = Math.max(-1, Math.min(1, merged[Math.floor(i * ratio)] || 0));
+        view.setInt16(pos, s < 0 ? s * 0x8000 : s * 0x7fff, true);
+        pos += 2;
+      }
+      return new Blob([buffer], { type: 'audio/wav' });
+    }
+
+    function stopActiveRecording(action = 'cancel') {
+      const sess = activeRecSession;
+      if (!sess) {
+        isListening = false;
+        micBtn.classList.remove('is-listening');
+        resetWaveBars();
+        syncStatusIndicators();
+        return;
+      }
+      sess.stop(action);
+    }
+
+    async function transcribeRecordedAudio(base64, mimeType) {
+      if (!isConnected) {
+        showToast('預覽模式無法連線 Gemini 轉文字，請從 LINE 開啟');
+        setStageStatus('隨時可以跟我說話');
+        return;
+      }
+      isTranscribing = true;
+      setStageStatus('語音轉文字中...');
       syncStatusIndicators();
+      try {
+        const res = await callApi(
+          'audio_transcribe',
+          { audioBase64: base64, audioMimeType: mimeType },
+          24000
+        );
+        const text = String((res && res.transcript) || '').trim();
+        if (text) {
+          const inp = document.getElementById('msg-input');
+          const prev = inp.value.trim();
+          inp.value = prev ? `${prev} ${text}` : text;
+          inp.focus();
+          try {
+            inp.setSelectionRange(inp.value.length, inp.value.length);
+          } catch (_) {}
+          showToast('已轉為文字，確認或編輯後按送出');
+        } else {
+          showToast('沒有偵測到清楚的人聲，請再試一次');
+        }
+      } catch (err) {
+        showToast(err && err.message ? err.message : '語音轉文字失敗，請重試');
+      } finally {
+        isTranscribing = false;
+        if (!isThinking && !isSpeaking && !isListening) {
+          setStageStatus(callMode ? '通話待機・點這裡繼續說' : '隨時可以跟我說話');
+        }
+        syncStatusIndicators();
+      }
     }
 
-    function commitVoiceTranscript(text) {
-      const clean = String(text || '').trim();
-      if (!clean || gotSpeechResultInTurn) return false;
-      gotSpeechResultInTurn = true;
-      latestInterimTranscript = '';
-      callIdleRetries = 0;
-      clearCallResumePrompt();
-      recognitionSeq++;
-      teardownRecognition(false);
-      document.getElementById('msg-input').value = clean;
-      sendMessage();
-      return true;
-    }
+    async function startVoiceRecording(mode = 'transcribe', fromUserGesture = false) {
+      if (!hasMicRecordSupport) {
+        showToast('此瀏覽器不支援麥克風錄音，請直接打字');
+        return false;
+      }
+      if (isThinking || isTranscribing) return false;
 
-    // 每次收音皆建立全新 SpeechRecognition 實例＋靜音自動送句＋音訊釋放防撞，徹底解決 iOS 兩輪後卡住問題
-    function startRecognitionSafe(fromUserGesture = false) {
-      if (!SpeechRecognition) return false;
       clearTimeout(callRestartTimer);
       callRestartTimer = null;
       clearCallResumePrompt();
 
-      // 先完全清理舊實例，避免殘留事件污染新一輪收音
-      recognitionSeq++;
-      teardownRecognition(true);
+      if (activeRecSession) {
+        stopActiveRecording('cancel');
+      }
 
-      // 若正在朗讀才主動中止，避免無謂觸發 iOS 音訊 session 重置
       if (isSpeaking) {
         if ('speechSynthesis' in window) {
           try { window.speechSynthesis.cancel(); } catch (_) {}
@@ -2926,230 +3037,328 @@
         stopSpeakingAnimation(true);
       }
 
-      const mySeq = ++recognitionSeq;
-      gotSpeechResultInTurn = false;
-      latestInterimTranscript = '';
+      const mySeq = ++recSessionSeq;
+      const ctx = ensureAudioContext();
 
-      let rec;
+      isListening = true;
+      micBtn.classList.add('is-listening');
+      setStageStatus(mode === 'call' ? '通話中・啟動麥克風...' : '啟動麥克風中...');
+      syncStatusIndicators();
+
+      let stream = null;
       try {
-        rec = new SpeechRecognition();
-      } catch (_) {
-        if (callMode) setCallResumePrompt('通話中・點這裡說下一句');
-        return false;
-      }
-      rec.lang = 'zh-TW';
-      rec.continuous = false;
-      rec.interimResults = true;
-      rec.maxAlternatives = 1;
-      recognition = rec;
-
-      rec.onstart = () => {
-        if (mySeq !== recognitionSeq) return;
-        clearTimeout(recognitionWatchdog);
-        recognitionWatchdog = null;
-        isListening = true;
-        micBtn.classList.add('is-listening');
-        clearCallResumePrompt();
-        setStageStatus(callMode ? '通話中・正在聆聽...' : '正在聆聽你的語音...');
-        syncStatusIndicators();
-      };
-
-      rec.onresult = (e) => {
-        if (mySeq !== recognitionSeq || gotSpeechResultInTurn) return;
-        clearTimeout(recognitionWatchdog);
-        recognitionWatchdog = null;
-        let combined = '';
-        let hasFinal = false;
-        if (e && e.results) {
-          for (let i = 0; i < e.results.length; i++) {
-            const r = e.results[i];
-            if (r && r[0] && r[0].transcript) {
-              combined += r[0].transcript;
-            }
-            if (r && r.isFinal) hasFinal = true;
-          }
-        }
-        const trimmed = combined.trim();
-        if (!trimmed) return;
-        latestInterimTranscript = trimmed;
-        setStageStatus(`聽到：${trimmed.slice(0, 18)}${trimmed.length > 18 ? '…' : ''}`);
-        if (hasFinal) {
-          commitVoiceTranscript(trimmed);
-          return;
-        }
-        // iOS WebKit 常在講完後久久不吐出 isFinal，停頓 1.55 秒即自動送出，對話流暢不卡住
-        clearTimeout(speechSilenceTimer);
-        speechSilenceTimer = setTimeout(() => {
-          if (mySeq === recognitionSeq && !gotSpeechResultInTurn && latestInterimTranscript) {
-            commitVoiceTranscript(latestInterimTranscript);
-          }
-        }, 1550);
-      };
-
-      rec.onend = () => {
-        nativeRecClosing = false;
-        lastRecEndedAt = performance.now();
-        if (mySeq !== recognitionSeq) return;
-        clearTimeout(recognitionWatchdog);
-        recognitionWatchdog = null;
-        clearTimeout(speechSilenceTimer);
-        speechSilenceTimer = null;
-        if (recognition === rec) recognition = null;
+        stream = await navigator.mediaDevices.getUserMedia({
+          audio: {
+            echoCancellation: true,
+            noiseSuppression: true,
+            autoGainControl: true,
+          },
+        });
+      } catch (err) {
+        if (mySeq !== recSessionSeq) return false;
         isListening = false;
         micBtn.classList.remove('is-listening');
+        resetWaveBars();
         syncStatusIndicators();
-
-        // iOS WebKit 常在尚未吐出 isFinal 就先結束收音，直接補送最新辨識文字
-        if (!gotSpeechResultInTurn && latestInterimTranscript) {
-          commitVoiceTranscript(latestInterimTranscript);
-          return;
-        }
-
-        if (!isThinking && !isSpeaking) {
-          if (callMode) setCallResumePrompt('通話待機・點這裡繼續說');
-          else setStageStatus('隨時可以跟我說話');
-        }
-
-        // 若處於通話模式且剛才沒偵測到語音（自然停頓），自動重聽最多 2 次
-        if (callMode && !gotSpeechResultInTurn && !isThinking && !isSpeaking) {
-          if (callIdleRetries < 2) {
-            callIdleRetries++;
-            clearTimeout(callRestartTimer);
-            callRestartTimer = setTimeout(() => {
-              if (callMode && !isThinking && !isSpeaking && !isListening) {
-                startRecognitionSafe(false);
-              }
-            }, 900);
-          } else {
-            setCallResumePrompt('通話待機・點這裡或麥克風繼續說');
-          }
-        }
-      };
-
-      rec.onerror = (ev) => {
-        nativeRecClosing = false;
-        lastRecEndedAt = performance.now();
-        if (mySeq !== recognitionSeq) return;
-        const errCode = ev && ev.error ? ev.error : '';
-        clearTimeout(recognitionWatchdog);
-        recognitionWatchdog = null;
-        clearTimeout(speechSilenceTimer);
-        speechSilenceTimer = null;
-        if (recognition === rec) recognition = null;
-        isListening = false;
-        micBtn.classList.remove('is-listening');
-        syncStatusIndicators();
-
-        if (errCode === 'not-allowed' || errCode === 'service-not-allowed') {
-          if (callMode && !fromUserGesture) {
-            // iOS WebView 限制非點擊手勢自動開麥時，保留通話模式並讓狀態膠囊一鍵續說
-            setCallResumePrompt('通話中・點這裡說下一句');
-            showToast('點一下上方狀態列或麥克風即可接下一句');
-          } else {
-            if (callMode) setCallMode(false);
-            showToast('未允許麥克風權限，請於瀏覽器開啟');
-          }
-        } else if (errCode === 'no-speech') {
-          if (!callMode) showToast('沒有偵測到語音，請再試一次');
-        } else if (errCode === 'aborted') {
-          // 主動停止或切換語音，不干擾畫面
-        } else if (callMode) {
+        const errName = (err && err.name) || '';
+        if (mode === 'call' && !fromUserGesture) {
           setCallResumePrompt('通話中・點這裡說下一句');
-          showToast(`語音暫停（${errCode || '音訊切換'}），點一下即可續說`);
+          showToast('請輕點狀態列或麥克風接續下一句');
+        } else if (errName === 'NotAllowedError' || errName === 'PermissionDeniedError') {
+          if (callMode) setCallMode(false);
+          showToast('未允許麥克風權限，請於系統設定開啟');
         } else {
-          showToast('語音辨識未成功，請再點一次麥克風或直接打字');
-        }
-      };
-
-      try {
-        isListening = true;
-        micBtn.classList.add('is-listening');
-        setStageStatus(callMode ? '通話中・啟動麥克風...' : '啟動麥克風中...');
-        syncStatusIndicators();
-        rec.start();
-        recognitionWatchdog = setTimeout(() => {
-          if (mySeq === recognitionSeq && recognition === rec && !latestInterimTranscript) {
-            // 若 iOS 音訊卡住未觸發 onstart，自動釋放並提示一鍵續說（永不卡死）
-            teardownRecognition(true);
-            if (callMode) {
-              setCallResumePrompt('通話中・點這裡說下一句');
-              if (!fromUserGesture) showToast('iOS 需輕點一下狀態列或麥克風接下一句');
-            } else {
-              setStageStatus('隨時可以跟我說話');
-            }
-          }
-        }, 3200);
-        return true;
-      } catch (_) {
-        teardownRecognition(true);
-        if (callMode) {
-          setCallResumePrompt('通話中・點這裡說下一句');
+          if (callMode) setCallResumePrompt('通話中・點這裡重試錄音');
+          showToast('無法開啟麥克風，請再試一次');
         }
         return false;
       }
+
+      if (mySeq !== recSessionSeq) {
+        stream.getTracks().forEach((t) => { try { t.stop(); } catch (_) {} });
+        return false;
+      }
+
+      // 建立即時音量偵測（VAD）與真實聲波回饋
+      let sourceNode = null;
+      let analyser = null;
+      let pcmProcessor = null;
+      const pcmChunks = [];
+      let meterTimer = null;
+      let maxCapTimer = null;
+      let mediaRecorder = null;
+      const mediaChunks = [];
+      const chosenMime = pickSupportedAudioMime();
+      const useMediaRecorder = typeof MediaRecorder !== 'undefined';
+
+      const startedAt = performance.now();
+      let noiseSamples = [];
+      let speechThreshold = 0.022;
+      let voicedStreak = 0;
+      let hasDetectedSpeech = false;
+      let lastSpeechAt = startedAt;
+      let stopped = false;
+
+      if (ctx) {
+        try {
+          if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+          sourceNode = ctx.createMediaStreamSource(stream);
+          analyser = ctx.createAnalyser();
+          analyser.fftSize = 512;
+          analyser.smoothingTimeConstant = 0.45;
+          sourceNode.connect(analyser);
+
+          if (!useMediaRecorder) {
+            pcmProcessor = ctx.createScriptProcessor(4096, 1, 1);
+            pcmProcessor.onaudioprocess = (ev) => {
+              if (stopped) return;
+              const ch = ev.inputBuffer.getChannelData(0);
+              pcmChunks.push(new Float32Array(ch));
+            };
+            sourceNode.connect(pcmProcessor);
+            pcmProcessor.connect(ctx.destination);
+          }
+        } catch (_) {}
+      }
+
+      const releaseHardware = () => {
+        clearInterval(meterTimer);
+        meterTimer = null;
+        clearTimeout(maxCapTimer);
+        maxCapTimer = null;
+        if (pcmProcessor) {
+          try { pcmProcessor.disconnect(); } catch (_) {}
+          pcmProcessor = null;
+        }
+        if (sourceNode) {
+          try { sourceNode.disconnect(); } catch (_) {}
+          sourceNode = null;
+        }
+        if (stream) {
+          stream.getTracks().forEach((t) => { try { t.stop(); } catch (_) {} });
+          stream = null;
+        }
+        lastMicReleasedAt = performance.now();
+        isListening = false;
+        micBtn.classList.remove('is-listening');
+        resetWaveBars();
+        syncStatusIndicators();
+      };
+
+      const dispatchBlob = async (blob, actionKind) => {
+        if (actionKind === 'cancel' || mySeq !== recSessionSeq) return;
+        const durationMs = performance.now() - startedAt;
+        if (!blob || blob.size < 1000 || durationMs < 350) {
+          if (mode === 'call' && callMode) {
+            setCallResumePrompt('通話待機・點這裡繼續說');
+          } else {
+            setStageStatus('隨時可以跟我說話');
+            showToast('錄音時間太短，請再說一次');
+          }
+          return;
+        }
+        if (actionKind === 'idle') {
+          if (mode === 'call' && callMode) {
+            setCallResumePrompt('通話待機・點這裡或麥克風繼續說');
+          } else {
+            setStageStatus('隨時可以跟我說話');
+            showToast('沒有偵測到人聲，請再試一次');
+          }
+          return;
+        }
+
+        try {
+          const base64 = await blobToBase64Payload(blob);
+          const mimeType = (blob.type || chosenMime || 'audio/mp4').split(';')[0].trim() || 'audio/mp4';
+          if (mode === 'call') {
+            await sendMessage('', { audio: { base64, mimeType } });
+          } else {
+            await transcribeRecordedAudio(base64, mimeType);
+          }
+        } catch (err) {
+          showToast(err && err.message ? err.message : '語音處理失敗');
+          if (mode === 'call' && callMode) {
+            setCallResumePrompt('通話中・點這裡繼續說');
+          }
+        }
+      };
+
+      const session = {
+        mode,
+        stop(action = 'submit') {
+          if (stopped) return;
+          stopped = true;
+          if (activeRecSession === session) activeRecSession = null;
+
+          if (useMediaRecorder && mediaRecorder && mediaRecorder.state !== 'inactive') {
+            mediaRecorder.onstop = () => {
+              const outMime = mediaRecorder.mimeType || chosenMime || 'audio/mp4';
+              const blob = new Blob(mediaChunks, { type: outMime });
+              releaseHardware();
+              dispatchBlob(blob, action);
+            };
+            try {
+              mediaRecorder.stop();
+            } catch (_) {
+              releaseHardware();
+              dispatchBlob(null, 'cancel');
+            }
+          } else {
+            const sampleRate = (ctx && ctx.sampleRate) || 44100;
+            const blob = !useMediaRecorder && pcmChunks.length > 0
+              ? encodePcmToWavBlob(pcmChunks, sampleRate)
+              : null;
+            releaseHardware();
+            dispatchBlob(blob, action);
+          }
+        },
+      };
+      activeRecSession = session;
+
+      if (useMediaRecorder) {
+        try {
+          mediaRecorder = chosenMime
+            ? new MediaRecorder(stream, { mimeType: chosenMime })
+            : new MediaRecorder(stream);
+          mediaRecorder.ondataavailable = (ev) => {
+            if (ev && ev.data && ev.data.size > 0) mediaChunks.push(ev.data);
+          };
+          mediaRecorder.onerror = () => {
+            session.stop('cancel');
+            if (mode === 'call' && callMode) setCallResumePrompt('通話中・點這裡繼續說');
+            else showToast('錄音中斷，請再試一次');
+          };
+          mediaRecorder.start(250);
+        } catch (_) {
+          releaseHardware();
+          activeRecSession = null;
+          showToast('無法啟動錄音器，請再試一次');
+          return false;
+        }
+      }
+
+      setStageStatus(mode === 'call' ? '通話中・請說話...' : '錄音中・講完停頓自動轉文字');
+
+      // 每 65ms 讀取麥克風真實音量，驅動聲波條並偵測「開始說話 -> 停頓 1.45 秒自動送出」
+      const timeData = analyser ? new Uint8Array(analyser.fftSize) : null;
+      meterTimer = setInterval(() => {
+        if (stopped || mySeq !== recSessionSeq) return;
+        const now = performance.now();
+        const elapsed = now - startedAt;
+
+        if (analyser && timeData) {
+          analyser.getByteTimeDomainData(timeData);
+          let sumSq = 0;
+          for (let i = 0; i < timeData.length; i++) {
+            const v = (timeData[i] - 128) / 128;
+            sumSq += v * v;
+          }
+          const rms = Math.sqrt(sumSq / timeData.length);
+          updateWaveBarsFromRms(rms);
+
+          // 前 320ms 自動校正環境底噪
+          if (elapsed < 320) {
+            noiseSamples.push(rms);
+            const avgNoise = noiseSamples.reduce((a, b) => a + b, 0) / noiseSamples.length;
+            speechThreshold = Math.min(0.065, Math.max(0.016, avgNoise * 2.3));
+            return;
+          }
+
+          if (rms >= speechThreshold) {
+            voicedStreak++;
+            lastSpeechAt = now;
+            if (!hasDetectedSpeech && voicedStreak >= 2) {
+              hasDetectedSpeech = true;
+              setStageStatus(mode === 'call' ? '通話中・正在聆聽...' : '正在收音・講完停頓自動轉文字');
+            }
+          } else {
+            voicedStreak = 0;
+            // 講完停頓 1.45 秒自動切段送出
+            if (hasDetectedSpeech && now - lastSpeechAt >= 1450) {
+              session.stop('submit');
+              return;
+            }
+            // 長時間完全沒開口自動停止，不浪費額度
+            if (!hasDetectedSpeech && elapsed >= (mode === 'call' ? 7500 : 8500)) {
+              session.stop('idle');
+              return;
+            }
+          }
+        }
+      }, 65);
+
+      // 單段最長錄音上限 25 秒，避免檔案過大
+      maxCapTimer = setTimeout(() => {
+        if (!stopped) session.stop(hasDetectedSpeech ? 'submit' : 'idle');
+      }, 25000);
+
+      return true;
     }
 
     function setCallMode(enabled) {
       callMode = Boolean(enabled);
       clearTimeout(callRestartTimer);
-      callIdleRetries = 0;
       clearCallResumePrompt();
       callModeBtn.classList.toggle('is-call-active', callMode);
       callModeLabel.textContent = callMode ? '通話中' : '通話';
 
       if (callMode) {
-        if (!SpeechRecognition) {
+        if (!hasMicRecordSupport) {
           callMode = false;
           callModeBtn.classList.remove('is-call-active');
           callModeLabel.textContent = '通話';
-          showToast('此瀏覽器不支援語音辨識，無法開啟通話模式');
+          showToast('此瀏覽器不支援麥克風錄音，無法開啟通話模式');
           return;
         }
+        if (!isConnected) {
+          callMode = false;
+          callModeBtn.classList.remove('is-call-active');
+          callModeLabel.textContent = '通話';
+          showToast('請從 LINE 內開啟以使用通話模式');
+          return;
+        }
+        ensureAudioContext();
         if (!voiceEnabled) {
           voiceEnabled = true;
           document.getElementById('icon-vol-on').hidden = false;
           document.getElementById('icon-vol-off').hidden = true;
           document.getElementById('voice-toggle').classList.remove('is-muted');
         }
-        showToast('已開啟通話模式，直接開口說話即可');
-        if (!isThinking && !isSpeaking) startRecognitionSafe(true);
+        showToast('已開啟 Gemini 語音通話，直接開口說話即可');
+        if (!isThinking && !isSpeaking && !isTranscribing) {
+          startVoiceRecording('call', true);
+        }
       } else {
-        recognitionSeq++;
-        teardownRecognition(true);
-        if (!isThinking && !isSpeaking) setStageStatus('隨時可以跟我說話');
+        recSessionSeq++;
+        stopActiveRecording('cancel');
+        if (!isThinking && !isSpeaking && !isTranscribing) setStageStatus('隨時可以跟我說話');
         showToast('已關閉通話模式');
       }
     }
 
     callModeBtn.addEventListener('click', () => setCallMode(!callMode));
 
-    // 點擊狀態膠囊也可直接接續通話（方便單手操作）
+    // 點擊狀態膠囊可直接插話或接續通話
     document.getElementById('status-pill').addEventListener('click', () => {
-      if (!callMode || isThinking || isListening) return;
-      callIdleRetries = 0;
-      startRecognitionSafe(true);
+      if (!callMode || isThinking || isTranscribing) return;
+      if (isListening) {
+        stopActiveRecording('submit');
+      } else {
+        startVoiceRecording('call', true);
+      }
     });
 
     micBtn.addEventListener('click', () => {
-      if (!SpeechRecognition) {
-        showToast('此瀏覽器不支援語音輸入，請直接打字');
+      if (!hasMicRecordSupport) {
+        showToast('此瀏覽器不支援麥克風錄音，請直接打字');
         return;
       }
+      if (isThinking || isTranscribing) return;
       if (isListening) {
-        // 若已收聽到半句，主動送出；否則乾淨停止
-        if (latestInterimTranscript && !gotSpeechResultInTurn) {
-          commitVoiceTranscript(latestInterimTranscript);
-        } else {
-          recognitionSeq++;
-          teardownRecognition(true);
-          if (!isThinking && !isSpeaking) {
-            if (callMode) setCallResumePrompt('通話待機・點這裡或麥克風繼續說');
-            else setStageStatus('隨時可以跟我說話');
-          }
-        }
+        // 錄音中再點一次立刻結束並送出（通話模式直接回覆；一般模式轉成文字填入輸入列）
+        stopActiveRecording('submit');
       } else {
-        callIdleRetries = 0;
-        if (!startRecognitionSafe(true)) showToast('無法開啟麥克風，請再試一次');
+        startVoiceRecording(callMode ? 'call' : 'transcribe', true);
       }
     });
 
@@ -3968,12 +4177,13 @@
       const input = document.getElementById('msg-input');
       const rawText = typeof overrideText === 'string' ? overrideText.trim() : input.value.trim();
       const attachedImg = pendingImage;
-      if ((!rawText && !attachedImg) || isThinking) return;
+      const attachedAudio = opts.audio && opts.audio.base64 ? opts.audio : null;
+      if ((!rawText && !attachedImg && !attachedAudio) || isThinking) return;
 
       if (typeof overrideText !== 'string') input.value = '';
 
-      // 快車道：沒有附圖且符合「+ 事項」「幫我記待辦：事項」時，直打 todo_add（< 0.6 秒！）
-      const fastTodoMatch = !attachedImg && !activeQuickMode && rawText.match(/^(?:[+＋]|(?:幫我)?(?:新增|記|加)待辦)[\s:：]+(.+)$/);
+      // 快車道：沒有附圖／音訊且符合「+ 事項」「幫我記待辦：事項」時，直打 todo_add（< 0.6 秒！）
+      const fastTodoMatch = !attachedImg && !attachedAudio && !activeQuickMode && rawText.match(/^(?:[+＋]|(?:幫我)?(?:新增|記|加)待辦)[\s:：]+(.+)$/);
       if (fastTodoMatch && fastTodoMatch[1] && fastTodoMatch[1].trim()) {
         appendMessage('user', rawText);
         let todoTxt = fastTodoMatch[1].trim();
@@ -3990,7 +4200,7 @@
       if (attachedImg) clearPendingImage();
       if (activeQuickMode) setQuickMode('');
 
-      if (!opts.skipUserEcho) {
+      if (!opts.skipUserEcho && !attachedAudio) {
         appendMessage('user', rawText || '請幫我看這張圖', {
           imageUrl: attachedImg ? attachedImg.dataUrl : '',
         });
@@ -4009,19 +4219,31 @@
       isThinking = true;
       currentMood = 'thinking';
       syncStatusIndicators();
-      setStageStatus(attachedImg ? 'Nova 看圖分析中...' : 'Nova 思考中...');
+      setStageStatus(
+        attachedAudio ? 'Nova 聆聽理解中...' : attachedImg ? 'Nova 看圖分析中...' : 'Nova 思考中...'
+      );
       document.getElementById('send-btn').disabled = true;
 
       try {
-        const payload = { message: rawText || '請幫我看這張圖片並告訴我重點' };
+        const payload = {
+          message: rawText || (attachedAudio ? '' : '請幫我看這張圖片並告訴我重點'),
+        };
         if (modeToSend) payload.quickMode = modeToSend;
         if (attachedImg) {
           payload.imageBase64 = attachedImg.base64;
           payload.imageMimeType = attachedImg.mimeType;
         }
-        const res = await callApi('avatar_chat', payload, attachedImg ? 38000 : 28000);
+        if (attachedAudio) {
+          payload.audioBase64 = attachedAudio.base64;
+          payload.audioMimeType = attachedAudio.mimeType;
+        }
+        const res = await callApi('avatar_chat', payload, attachedImg ? 38000 : attachedAudio ? 34000 : 28000);
         currentMood = res.mood || 'calm';
         moodHoldUntil = performance.now() + 4000;
+
+        if (attachedAudio && res.transcript && String(res.transcript).trim()) {
+          appendMessage('user', String(res.transcript).trim());
+        }
 
         const todoBadges = [];
         const results = Array.isArray(res.todoActionResults) && res.todoActionResults.length > 0
@@ -4093,8 +4315,8 @@
         isThinking = false;
         syncStatusIndicators();
         document.getElementById('send-btn').disabled = false;
-        if (callMode && !isSpeaking && !isListening && SpeechRecognition) {
-          scheduleCallModeListen(900);
+        if (callMode && !isSpeaking && !isListening && !isTranscribing && hasMicRecordSupport) {
+          scheduleCallModeListen(750);
         }
       }
     }
