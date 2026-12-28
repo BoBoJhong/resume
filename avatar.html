@@ -46,7 +46,7 @@
       -webkit-font-smoothing: antialiased;
     }
 
-    /* 全螢幕沉浸式單一色系舞台（告別上下兩截拼接感） */
+    /* 全螢幕沉浸式單一色系舞台（依台灣時間自動切換晨／日／暮／深夜氛圍光） */
     .app-shell {
       position: relative;
       width: 100%;
@@ -57,6 +57,22 @@
       background:
         radial-gradient(ellipse 90% 55% at 50% 28%, rgba(56, 86, 122, 0.65) 0%, rgba(27, 40, 58, 0.25) 55%, transparent 100%),
         linear-gradient(180deg, #1A2637 0%, #1F2E41 42%, #15202E 78%, #101823 100%);
+      transition: background 0.8s ease;
+    }
+    .app-shell.theme-morning {
+      background:
+        radial-gradient(ellipse 92% 56% at 50% 24%, rgba(125, 168, 212, 0.52) 0%, rgba(217, 174, 126, 0.18) 46%, transparent 100%),
+        linear-gradient(180deg, #213247 0%, #263950 42%, #182536 78%, #111A27 100%);
+    }
+    .app-shell.theme-evening {
+      background:
+        radial-gradient(ellipse 90% 55% at 50% 28%, rgba(92, 102, 148, 0.54) 0%, rgba(180, 124, 96, 0.16) 52%, transparent 100%),
+        linear-gradient(180deg, #1C2338 0%, #202A40 42%, #151D2C 78%, #0F1622 100%);
+    }
+    .app-shell.theme-night {
+      background:
+        radial-gradient(ellipse 88% 52% at 50% 28%, rgba(44, 64, 96, 0.56) 0%, rgba(22, 33, 50, 0.28) 55%, transparent 100%),
+        linear-gradient(180deg, #111926 0%, #162131 42%, #101824 78%, #0B111A 100%);
     }
 
     /* 背景微光粒子光暈 */
@@ -296,6 +312,12 @@
     .glass-btn:active { transform: scale(0.95); }
     .glass-btn.icon-only { width: 34px; padding: 0; }
     .glass-btn.is-muted { opacity: 0.5; }
+    .glass-btn.is-call-active {
+      background: rgba(16, 185, 129, 0.24);
+      border-color: rgba(52, 211, 153, 0.68);
+      color: #D1FAE5;
+      box-shadow: 0 0 16px rgba(16, 185, 129, 0.3);
+    }
     .badge-num {
       display: inline-flex;
       align-items: center;
@@ -484,6 +506,50 @@
       font-weight: 700;
       backdrop-filter: blur(8px);
       -webkit-backdrop-filter: blur(8px);
+    }
+    .cal-chip {
+      margin-top: 6px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.16);
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      color: #E0F2FE;
+      font-size: 11.5px;
+      font-weight: 700;
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+    }
+    .voice-select {
+      width: 100%;
+      padding: 9px 11px;
+      border: 1px solid #DDD9D0;
+      background: #F6F5F2;
+      border-radius: 9px;
+      font-size: 14px;
+      color: #27272A;
+      font-family: inherit;
+    }
+    .range-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: 8px;
+      font-size: 12px;
+      color: #57534E;
+    }
+    .range-row input[type="range"] {
+      flex: 1;
+      accent-color: #223042;
+    }
+    .range-val {
+      width: 42px;
+      text-align: right;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: #223042;
     }
     .bubble-img {
       display: block;
@@ -1197,6 +1263,10 @@
           <span>待辦</span>
           <span class="badge-num" id="todo-badge" hidden>0</span>
         </a>
+        <button type="button" class="glass-btn" id="call-mode-btn" title="免手持連續通話模式" aria-label="免手持連續通話模式">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+          <span id="call-mode-label">通話</span>
+        </button>
         <button type="button" class="glass-btn icon-only" id="voice-toggle" title="開關語音朗讀" aria-label="開關語音朗讀">
           <svg id="icon-vol-on" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
           <svg id="icon-vol-off" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" hidden><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>
@@ -1294,6 +1364,10 @@
       </div>
 
       <div class="quick-row" id="quick-row">
+        <button type="button" class="quick-chip" data-action="schedule">
+          <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+          <span>今日行程</span>
+        </button>
         <button type="button" class="quick-chip" data-action="todos">
           <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
           <span>今日待辦</span>
@@ -1384,6 +1458,26 @@
       </div>
 
       <div class="field">
+        <label for="cfg-voice">語音聲線與朗讀手感</label>
+        <select id="cfg-voice" class="voice-select">
+          <option value="">系統預設台灣中文</option>
+        </select>
+        <div class="range-row">
+          <span>語速</span>
+          <input id="cfg-rate" type="range" min="0.85" max="1.35" step="0.05" value="1.05" />
+          <span class="range-val" id="cfg-rate-val">1.05x</span>
+        </div>
+        <div class="range-row">
+          <span>音調</span>
+          <input id="cfg-pitch" type="range" min="0.85" max="1.25" step="0.05" value="1.08" />
+          <span class="range-val" id="cfg-pitch-val">1.08</span>
+        </div>
+        <div style="margin-top:9px;display:flex;justify-content:flex-end;">
+          <button type="button" class="btn-sec" id="test-voice-btn" style="height:32px;font-size:12px;">試聽語音</button>
+        </div>
+      </div>
+
+      <div class="field">
         <label for="cfg-api">Bot GAS Web App 網址（/exec）</label>
         <input id="cfg-api" type="url" placeholder="https://script.google.com/macros/s/.../exec" />
       </div>
@@ -1434,16 +1528,24 @@
     const STORAGE_API_KEY = 'BOBO_BOT_API_URL_V1';
     const STORAGE_AVATAR_LIFF_KEY = 'BOBO_AVATAR_LIFF_ID_V1';
     const STORAGE_VRM_URL_KEY = 'BOBO_AVATAR_VRM_URL_V1';
+    const STORAGE_VOICE_PREF_KEY = 'BOBO_AVATAR_VOICE_V1';
 
     let botApiUrl = '';
     let liffId = '';
     let liffAccessToken = '';
     let isConnected = false;
     let voiceEnabled = true;
+    let callMode = false;
+    let callIdleRetries = 0;
+    let callRestartTimer = null;
+    let voicePrefs = { voiceURI: '', rate: 1.05, pitch: 1.08 };
 
     let currentMood = 'calm';
     let moodHoldUntil = 0;
     let tapReactUntil = 0;
+    let tapZone = 'body';
+    let waveUntil = 0;
+    let celebrateUntil = 0;
     let isSpeaking = false;
     let isThinking = false;
     let isListening = false;
@@ -1457,6 +1559,8 @@
     // 本地快取資料（讓下方快捷按鈕 0ms 秒出，無須苦等 Gemini）
     let cachedTodos = [];
     let cachedNotes = [];
+    let cachedUpcomingEvents = [];
+    let calendarAuthorized = false;
     let activeQuickMode = '';
     let pendingImage = null; // { base64, mimeType, dataUrl, kb }
     let quickAddPrio = 'medium';
@@ -1503,15 +1607,91 @@
       pointerY = 0;
     });
 
-    function triggerTapReaction() {
+    function triggerTapReaction(e) {
       if (isThinking) return;
       const now = performance.now();
+      let relY = 0.5;
+      if (e && typeof e.clientY === 'number') {
+        const r = appShell.getBoundingClientRect();
+        relY = (e.clientY - r.top) / Math.max(1, r.height);
+      }
+      tapZone = relY < 0.36 ? 'head' : 'body';
       currentMood = 'happy';
       moodHoldUntil = now + 2400;
-      tapReactUntil = now + 1150;
+      tapReactUntil = now + 1250;
+      if (tapZone === 'body') {
+        waveUntil = now + 1750;
+      }
     }
     avatarCanvas.addEventListener('click', triggerTapReaction);
     portraitStage.addEventListener('click', triggerTapReaction);
+
+    // 依台灣時間計算日夜動態舞台光影設定
+    function getTimeLightingPreset() {
+      const h = new Date().getHours();
+      if (h >= 6 && h < 12) {
+        return {
+          cls: 'theme-morning',
+          orbColor: 'rgba(251, 211, 141, 0.22)',
+          hemiSky: 0xfff8eb, hemiGround: 0x2c425c, hemiInt: 0.98,
+          keyColor: 0xfff3de, keyInt: 1.24,
+          fillColor: 0xbae6fd, fillInt: 0.48,
+          rimColor: 0xfde68a, rimInt: 0.85,
+          exposure: 1.06,
+        };
+      }
+      if (h >= 12 && h < 18) {
+        return {
+          cls: 'theme-day',
+          orbColor: 'rgba(125, 211, 252, 0.18)',
+          hemiSky: 0xf3f7ff, hemiGround: 0x26384d, hemiInt: 0.94,
+          keyColor: 0xfffaf2, keyInt: 1.18,
+          fillColor: 0xdbeafe, fillInt: 0.44,
+          rimColor: 0x7dd3fc, rimInt: 0.82,
+          exposure: 1.04,
+        };
+      }
+      if (h >= 18 && h < 23) {
+        return {
+          cls: 'theme-evening',
+          orbColor: 'rgba(244, 174, 134, 0.16)',
+          hemiSky: 0xe8e5ff, hemiGround: 0x222c42, hemiInt: 0.86,
+          keyColor: 0xffecd6, keyInt: 1.1,
+          fillColor: 0xc7d2fe, fillInt: 0.38,
+          rimColor: 0x7dd3fc, rimInt: 0.88,
+          exposure: 1.0,
+        };
+      }
+      return {
+        cls: 'theme-night',
+        orbColor: 'rgba(125, 211, 252, 0.13)',
+        hemiSky: 0xd8e4f5, hemiGround: 0x162030, hemiInt: 0.72,
+        keyColor: 0xffe8cc, keyInt: 0.96,
+        fillColor: 0x93c5fd, fillInt: 0.32,
+        rimColor: 0x60a5fa, rimInt: 0.9,
+        exposure: 0.95,
+      };
+    }
+
+    function applyTimeOfDayTheme(engine) {
+      const p = getTimeLightingPreset();
+      appShell.classList.remove('theme-morning', 'theme-day', 'theme-evening', 'theme-night');
+      appShell.classList.add(p.cls);
+      ambientOrb.style.background = p.orbColor;
+      if (engine && engine.lights) {
+        engine.lights.hemi.color.setHex(p.hemiSky);
+        engine.lights.hemi.groundColor.setHex(p.hemiGround);
+        engine.lights.hemi.intensity = p.hemiInt;
+        engine.lights.keyLight.color.setHex(p.keyColor);
+        engine.lights.keyLight.intensity = p.keyInt;
+        engine.lights.fillLight.color.setHex(p.fillColor);
+        engine.lights.fillLight.intensity = p.fillInt;
+        engine.lights.rimLight.color.setHex(p.rimColor);
+        engine.lights.rimLight.intensity = p.rimInt;
+        engine.renderer.toneMappingExposure = p.exposure;
+      }
+    }
+    applyTimeOfDayTheme(null);
 
     // 依照回覆文字建立多母音（aa / ih / ou / ee / oh）與標點停頓節奏
     function buildLipSyncScript(text) {
@@ -1930,11 +2110,20 @@
             neckX: 0, neckY: 0, neckZ: 0,
             spineX: 0, spineY: 0, spineZ: 0,
           };
+          const armState = {
+            lUpperX: 0.08, lUpperY: 0.04, lUpperZ: 1.18,
+            rUpperX: 0.08, rUpperY: -0.04, rUpperZ: -1.18,
+            lLowerX: 0.05, lLowerY: 0.28, lLowerZ: 0.06,
+            rLowerX: 0.05, rLowerY: -0.28, rLowerZ: -0.06,
+            lHandZ: 0.08, rHandZ: -0.08,
+          };
 
           vrmEngine = {
             THREE, VRMUtils, renderer, scene, camera, loader, lookAtTarget,
-            vrm: null, clock, headY: 1.42, exprState, gazeState, poseState,
+            lights: { hemi, keyLight, fillLight, rimLight },
+            vrm: null, clock, headY: 1.42, exprState, gazeState, poseState, armState,
           };
+          applyTimeOfDayTheme(vrmEngine);
 
           const animateVrm = () => {
             requestAnimationFrame(animateVrm);
@@ -2002,11 +2191,21 @@
               targetGazeX = pointerX * 0.45 + Math.sin(t * 0.9) * 0.1;
               targetGazeY = -pointerY * 0.2 + 0.01;
             } else if (isTapReact) {
-              const p = 1 - (tapReactUntil - now) / 1150;
-              const nod = Math.sin(p * Math.PI * 2) * 0.12;
-              targetHeadX += nod;
-              targetHeadZ = 0.11 * Math.sin(p * Math.PI);
-              targetSpineX += 0.025;
+              const p = 1 - (tapReactUntil - now) / 1250;
+              if (tapZone === 'head') {
+                targetHeadX += 0.08 * Math.sin(p * Math.PI);
+                targetHeadZ = -0.14 * Math.sin(p * Math.PI);
+                targetSpineX += 0.015;
+              } else {
+                const nod = Math.sin(p * Math.PI * 2) * 0.11;
+                targetHeadX += nod;
+                targetHeadZ = 0.1 * Math.sin(p * Math.PI);
+                targetSpineX += 0.025;
+              }
+            } else if (now < waveUntil) {
+              targetHeadZ += 0.07;
+              targetHeadX += Math.sin(t * 4.2) * 0.025;
+              targetSpineX += 0.02;
             } else if (isHappy) {
               targetHeadX += Math.sin(t * 3.1) * 0.032;
               targetHeadZ += 0.055 + Math.sin(t * 1.6) * 0.025;
@@ -2051,7 +2250,7 @@
               head.rotation.set(poseState.headX * 0.65, poseState.headY * 0.65, poseState.headZ * 0.65);
             }
 
-            // 2. 自然垂手與微幅呼吸擺臂（徹底告別 T-pose）
+            // 2. 動態上半身肢體手勢（揮手打招呼 / 思考托腮 / 說話微手勢 / 鼓勵慶祝 / 自然垂手）
             const lShoulder = bone('leftShoulder');
             const rShoulder = bone('rightShoulder');
             const lUpperArm = bone('leftUpperArm');
@@ -2064,19 +2263,87 @@
             const isVrm0 = vrm.meta && vrm.meta.metaVersion === '0';
             const armSign = isVrm0 ? 1 : -1;
             const armBreath = breathSlow * 0.025;
-            const talkArmLift = isSpeaking ? Math.sin(t * 2.4) * 0.035 : 0;
+            const isWaving = now < waveUntil;
+            const isCelebrating = now < celebrateUntil || currentMood === 'encourage';
+
+            // 預設自然垂手目標角度
+            let tLUx = 0.08, tLUy = 0.04, tLUz = armSign * (1.18 - armBreath);
+            let tRUx = 0.08, tRUy = -0.04, tRUz = -armSign * (1.18 - armBreath);
+            let tLLx = 0.05, tLLy = armSign * 0.28, tLLz = armSign * 0.06;
+            let tRLx = 0.05, tRLy = -armSign * 0.28, tRLz = -armSign * 0.06;
+            let tLHz = armSign * 0.08;
+            let tRHz = -armSign * 0.08;
+
+            if (isWaving) {
+              // 右手親切舉起左右輕揮打招呼
+              const waveOsc = Math.sin(t * 9.2);
+              tRUx = 0.24;
+              tRUy = -armSign * 0.22;
+              tRUz = -armSign * 0.34;
+              tRLx = 0.14;
+              tRLy = -armSign * 1.12;
+              tRLz = -armSign * (0.25 + waveOsc * 0.28);
+              tRHz = -armSign * (0.12 + waveOsc * 0.2);
+              tLUz = armSign * (1.14 - armBreath);
+            } else if (isThinking) {
+              // 思考姿勢：右手微抬至胸前托腮感
+              tRUx = 0.36;
+              tRUy = -armSign * 0.25;
+              tRUz = -armSign * 0.78;
+              tRLx = 0.12;
+              tRLy = -armSign * 1.24;
+              tRLz = -armSign * 0.42;
+              tRHz = -armSign * 0.18;
+            } else if (isCelebrating) {
+              // 鼓勵或完成待辦：雙手輕快微舉慶祝
+              const hop = Math.sin(t * 5.2) * 0.09;
+              tLUx = 0.22; tLUz = armSign * (0.76 - hop);
+              tRUx = 0.22; tRUz = -armSign * (0.76 + hop);
+              tLLy = armSign * 0.86; tLLz = armSign * 0.22;
+              tRLy = -armSign * 0.86; tRLz = -armSign * 0.22;
+            } else if (isSpeaking) {
+              // 說話自然交談手勢（雙手微抬隨語氣輕微擺動）
+              const g1 = Math.sin(t * 2.3);
+              const g2 = Math.sin(t * 2.9 + 1.1);
+              tLUx = 0.16 + g1 * 0.06;
+              tLUz = armSign * (1.02 + g1 * 0.05);
+              tLLy = armSign * (0.56 + g1 * 0.14);
+              tRUx = 0.18 - g2 * 0.07;
+              tRUz = -armSign * (0.98 - g2 * 0.06);
+              tRLy = -armSign * (0.62 - g2 * 0.15);
+            } else if (isListening) {
+              // 專注聆聽姿勢：微微收攏雙手傾聽
+              tLUx = 0.14; tLUz = armSign * 1.1; tLLy = armSign * 0.44;
+              tRUx = 0.14; tRUz = -armSign * 1.1; tRLy = -armSign * 0.44;
+            }
+
+            const armSmooth = Math.min(1, dt * 6.5);
+            armState.lUpperX = lerpVal(armState.lUpperX, tLUx, armSmooth);
+            armState.lUpperY = lerpVal(armState.lUpperY, tLUy, armSmooth);
+            armState.lUpperZ = lerpVal(armState.lUpperZ, tLUz, armSmooth);
+            armState.rUpperX = lerpVal(armState.rUpperX, tRUx, armSmooth);
+            armState.rUpperY = lerpVal(armState.rUpperY, tRUy, armSmooth);
+            armState.rUpperZ = lerpVal(armState.rUpperZ, tRUz, armSmooth);
+            armState.lLowerX = lerpVal(armState.lLowerX, tLLx, armSmooth);
+            armState.lLowerY = lerpVal(armState.lLowerY, tLLy, armSmooth);
+            armState.lLowerZ = lerpVal(armState.lLowerZ, tLLz, armSmooth);
+            armState.rLowerX = lerpVal(armState.rLowerX, tRLx, armSmooth);
+            armState.rLowerY = lerpVal(armState.rLowerY, tRLy, armSmooth);
+            armState.rLowerZ = lerpVal(armState.rLowerZ, tRLz, armSmooth);
+            armState.lHandZ = lerpVal(armState.lHandZ, tLHz, armSmooth);
+            armState.rHandZ = lerpVal(armState.rHandZ, tRHz, armSmooth);
 
             if (lShoulder) lShoulder.rotation.set(0, 0, armSign * (0.05 - armBreath * 0.4));
             if (rShoulder) rShoulder.rotation.set(0, 0, -armSign * (0.05 - armBreath * 0.4));
 
-            if (lUpperArm) lUpperArm.rotation.set(0.08 + talkArmLift, 0.04, armSign * (1.18 - armBreath));
-            if (rUpperArm) rUpperArm.rotation.set(0.08 - talkArmLift, -0.04, -armSign * (1.18 - armBreath));
+            if (lUpperArm) lUpperArm.rotation.set(armState.lUpperX, armState.lUpperY, armState.lUpperZ);
+            if (rUpperArm) rUpperArm.rotation.set(armState.rUpperX, armState.rUpperY, armState.rUpperZ);
 
-            if (lLowerArm) lLowerArm.rotation.set(0.05, armSign * 0.28, armSign * 0.06);
-            if (rLowerArm) rLowerArm.rotation.set(0.05, -armSign * 0.28, -armSign * 0.06);
+            if (lLowerArm) lLowerArm.rotation.set(armState.lLowerX, armState.lLowerY, armState.lLowerZ);
+            if (rLowerArm) rLowerArm.rotation.set(armState.rLowerX, armState.rLowerY, armState.rLowerZ);
 
-            if (lHand) lHand.rotation.set(0, 0, armSign * 0.08);
-            if (rHand) rHand.rotation.set(0, 0, -armSign * 0.08);
+            if (lHand) lHand.rotation.set(0, 0, armState.lHandZ);
+            if (rHand) rHand.rotation.set(0, 0, armState.rHandZ);
 
             // 3. 3D 眼球視線追蹤
             gazeState.x = lerpVal(gazeState.x, targetGazeX, Math.min(1, dt * 8));
@@ -2184,6 +2451,11 @@
           avatarCanvas.classList.add('is-ready');
           setTimeout(() => {
             if (activeVrmMode) portraitStage.hidden = true;
+            // 3D 登場時主動親切揮手打招呼
+            const now = performance.now();
+            waveUntil = now + 2100;
+            currentMood = 'happy';
+            moodHoldUntil = now + 2400;
           }, 420);
         });
         vrmLoaderEl.classList.add('is-done');
@@ -2228,13 +2500,81 @@
       }
     }
 
+    function loadVoicePrefs() {
+      try {
+        const raw = localStorage.getItem(STORAGE_VOICE_PREF_KEY);
+        if (raw) {
+          const p = JSON.parse(raw);
+          if (p && typeof p === 'object') {
+            voicePrefs.voiceURI = String(p.voiceURI || '');
+            voicePrefs.rate = Math.max(0.85, Math.min(1.35, Number(p.rate) || 1.05));
+            voicePrefs.pitch = Math.max(0.85, Math.min(1.25, Number(p.pitch) || 1.08));
+          }
+        }
+      } catch (_) {}
+      document.getElementById('cfg-rate').value = String(voicePrefs.rate);
+      document.getElementById('cfg-rate-val').textContent = `${voicePrefs.rate.toFixed(2)}x`;
+      document.getElementById('cfg-pitch').value = String(voicePrefs.pitch);
+      document.getElementById('cfg-pitch-val').textContent = voicePrefs.pitch.toFixed(2);
+    }
+
+    function saveVoicePrefs() {
+      try {
+        localStorage.setItem(STORAGE_VOICE_PREF_KEY, JSON.stringify(voicePrefs));
+      } catch (_) {}
+    }
+
+    function populateVoiceSelect() {
+      const sel = document.getElementById('cfg-voice');
+      if (!sel || !('speechSynthesis' in window)) return;
+      const voices = window.speechSynthesis.getVoices() || [];
+      if (voices.length === 0) return;
+
+      const sorted = voices.slice().sort((a, b) => {
+        const score = (v) => (/zh-TW/i.test(v.lang) ? 0 : /^zh/i.test(v.lang) ? 1 : 2);
+        return score(a) - score(b);
+      });
+
+      sel.textContent = '';
+      const defOpt = document.createElement('option');
+      defOpt.value = '';
+      defOpt.textContent = '系統自動挑選（台灣中文優先）';
+      sel.appendChild(defOpt);
+
+      sorted.forEach((v) => {
+        if (!/^(zh|en|ja)/i.test(v.lang)) return;
+        const opt = document.createElement('option');
+        opt.value = v.voiceURI;
+        opt.textContent = `${v.name} (${v.lang})`;
+        if (voicePrefs.voiceURI && v.voiceURI === voicePrefs.voiceURI) opt.selected = true;
+        sel.appendChild(opt);
+      });
+    }
+    loadVoicePrefs();
+    if ('speechSynthesis' in window) {
+      populateVoiceSelect();
+      window.speechSynthesis.onvoiceschanged = populateVoiceSelect;
+    }
+
     function stopSpeakingAnimation() {
       clearTimeout(speakFallbackTimer);
       speakFallbackTimer = null;
       isSpeaking = false;
       moodHoldUntil = performance.now() + 2400;
-      if (!isThinking && !isListening) setStageStatus('隨時可以跟我說話');
+      if (!isThinking && !isListening) {
+        setStageStatus(callMode ? '通話模式・準備聆聽...' : '隨時可以跟我說話');
+      }
       syncStatusIndicators();
+      // 免手持通話模式：Nova 講完後自動再開麥聆聽下一句
+      if (callMode && !isThinking && !isListening && recognition) {
+        clearTimeout(callRestartTimer);
+        callRestartTimer = setTimeout(() => {
+          if (callMode && !isThinking && !isSpeaking && !isListening) {
+            callIdleRetries = 0;
+            startRecognitionSafe();
+          }
+        }, 450);
+      }
     }
 
     function startSpeakingAnimation(text) {
@@ -2262,17 +2602,17 @@
         window.speechSynthesis.cancel();
         const utter = new SpeechSynthesisUtterance(text);
         utter.lang = 'zh-TW';
-        utter.rate = 1.06;
-        utter.pitch = 1.08;
-        const voices = window.speechSynthesis.getVoices();
-        const zhVoice =
+        utter.rate = voicePrefs.rate || 1.05;
+        utter.pitch = voicePrefs.pitch || 1.08;
+        const voices = window.speechSynthesis.getVoices() || [];
+        const pickedVoice =
+          (voicePrefs.voiceURI && voices.find((v) => v.voiceURI === voicePrefs.voiceURI)) ||
           voices.find((v) => /zh-TW/i.test(v.lang) && /Mei-Jia|HsiaoChen|Google/i.test(v.name)) ||
           voices.find((v) => /zh-TW/i.test(v.lang)) ||
           voices.find((v) => /^zh/i.test(v.lang));
-        if (zhVoice) utter.voice = zhVoice;
+        if (pickedVoice) utter.voice = pickedVoice;
 
         utter.onstart = () => {
-          // 語音真的開始播放時，重新對齊嘴型時間軸並拉長超時上限
           speakStartMs = performance.now();
           isSpeaking = true;
           setStageStatus('Nova 說話中...');
@@ -2296,7 +2636,55 @@
 
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
     let recognition = null;
+    let gotSpeechResultInTurn = false;
     const micBtn = document.getElementById('mic-btn');
+    const callModeBtn = document.getElementById('call-mode-btn');
+    const callModeLabel = document.getElementById('call-mode-label');
+
+    function startRecognitionSafe() {
+      if (!recognition || isListening) return false;
+      try {
+        gotSpeechResultInTurn = false;
+        if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+        recognition.start();
+        return true;
+      } catch (_) {
+        return false;
+      }
+    }
+
+    function setCallMode(enabled) {
+      callMode = Boolean(enabled);
+      clearTimeout(callRestartTimer);
+      callIdleRetries = 0;
+      callModeBtn.classList.toggle('is-call-active', callMode);
+      callModeLabel.textContent = callMode ? '通話中' : '通話';
+
+      if (callMode) {
+        if (!recognition) {
+          callMode = false;
+          callModeBtn.classList.remove('is-call-active');
+          callModeLabel.textContent = '通話';
+          showToast('此瀏覽器不支援語音辨識，無法開啟通話模式');
+          return;
+        }
+        if (!voiceEnabled) {
+          voiceEnabled = true;
+          document.getElementById('icon-vol-on').hidden = false;
+          document.getElementById('icon-vol-off').hidden = true;
+          document.getElementById('voice-toggle').classList.remove('is-muted');
+        }
+        showToast('已開啟免手持通話模式，直接開口說話即可');
+        if (!isThinking && !isSpeaking) startRecognitionSafe();
+      } else {
+        if (isListening && recognition) {
+          try { recognition.stop(); } catch (_) {}
+        }
+        if (!isThinking && !isSpeaking) setStageStatus('隨時可以跟我說話');
+        showToast('已關閉通話模式');
+      }
+    }
+
     if (SpeechRecognition) {
       recognition = new SpeechRecognition();
       recognition.lang = 'zh-TW';
@@ -2305,43 +2693,65 @@
       recognition.onstart = () => {
         isListening = true;
         micBtn.classList.add('is-listening');
-        setStageStatus('正在聆聽你的語音...');
+        setStageStatus(callMode ? '通話中・正在聆聽...' : '正在聆聽你的語音...');
         syncStatusIndicators();
       };
       recognition.onend = () => {
         isListening = false;
         micBtn.classList.remove('is-listening');
-        if (!isThinking && !isSpeaking) setStageStatus('隨時可以跟我說話');
+        if (!isThinking && !isSpeaking) {
+          setStageStatus(callMode ? '通話待機中' : '隨時可以跟我說話');
+        }
         syncStatusIndicators();
+        // 若處於通話模式且剛才沒偵測到語音（自然停頓），自動重聽最多 2 次
+        if (callMode && !gotSpeechResultInTurn && !isThinking && !isSpeaking) {
+          if (callIdleRetries < 2) {
+            callIdleRetries++;
+            clearTimeout(callRestartTimer);
+            callRestartTimer = setTimeout(() => {
+              if (callMode && !isThinking && !isSpeaking && !isListening) {
+                startRecognitionSafe();
+              }
+            }, 650);
+          } else {
+            showToast('通話待機中，點麥克風即可繼續說話');
+          }
+        }
       };
       recognition.onresult = (e) => {
         const spoken = e.results && e.results[0] && e.results[0][0] ? e.results[0][0].transcript : '';
         if (spoken.trim()) {
+          gotSpeechResultInTurn = true;
+          callIdleRetries = 0;
           document.getElementById('msg-input').value = spoken.trim();
           sendMessage();
         }
       };
-      recognition.onerror = () => {
+      recognition.onerror = (ev) => {
         isListening = false;
         micBtn.classList.remove('is-listening');
         syncStatusIndicators();
-        showToast('語音辨識未成功，可直接打字');
+        if (ev && (ev.error === 'not-allowed' || ev.error === 'service-not-allowed')) {
+          if (callMode) setCallMode(false);
+          showToast('未允許麥克風權限，請於瀏覽器開啟');
+        } else if (!callMode) {
+          showToast('語音辨識未成功，可直接打字');
+        }
       };
     }
+
+    callModeBtn.addEventListener('click', () => setCallMode(!callMode));
 
     micBtn.addEventListener('click', () => {
       if (!recognition) {
         showToast('此瀏覽器不支援語音輸入，請直接打字');
         return;
       }
-      if (isListening) recognition.stop();
-      else {
-        try {
-          if ('speechSynthesis' in window) window.speechSynthesis.cancel();
-          recognition.start();
-        } catch (_) {
-          showToast('無法開啟麥克風權限');
-        }
+      if (isListening) {
+        recognition.stop();
+      } else {
+        callIdleRetries = 0;
+        if (!startRecognitionSafe()) showToast('無法開啟麥克風權限');
       }
     });
 
@@ -2453,6 +2863,13 @@
         nChip.className = 'note-chip';
         nChip.textContent = o.noteBadge;
         row.appendChild(nChip);
+      }
+
+      if (o.calBadge) {
+        const cChip = document.createElement('div');
+        cChip.className = 'cal-chip';
+        cChip.textContent = o.calBadge;
+        row.appendChild(cChip);
       }
 
       if (o.customCardEl) {
@@ -2818,9 +3235,10 @@
 
           if (nextDone) {
             currentMood = 'happy';
-            moodHoldUntil = performance.now() + 2200;
+            moodHoldUntil = performance.now() + 2400;
+            celebrateUntil = performance.now() + 1700;
             tapReactUntil = performance.now() + 900;
-            showToast(`✓ 完成：${item.text.slice(0, 18)}`);
+            showToast(`已完成：${item.text.slice(0, 18)}`);
           }
 
           if (isConnected) {
@@ -2923,6 +3341,97 @@
       }
     }
 
+    // 0ms 即時「今日與近期 Google 日曆行程」互動卡片
+    function runInstantSchedule() {
+      if (!calendarAuthorized && isConnected) {
+        const msg = '尚未授權讀取 Google 日曆喔，請先到 GAS 執行一次 setupCalendarReminderAuth，之後我就能直接幫你看行程跟排時間了。';
+        appendMessage('assistant', msg, { hideTools: true });
+        speakText(msg);
+        return;
+      }
+      const list = Array.isArray(cachedUpcomingEvents) ? cachedUpcomingEvents : [];
+      const todayEvs = list.filter((e) => e.dayLabel === '今天');
+      const upcomingList = list.filter((e) => !e.isPast).slice(0, 8);
+
+      if (upcomingList.length === 0) {
+        const msg = '你接下來幾天 Google 日曆都很乾淨沒有排定行程，想安排新活動的話直接跟我說時間就好！';
+        currentMood = 'happy';
+        moodHoldUntil = performance.now() + 2600;
+        appendMessage('assistant', msg, { hideTools: true });
+        speakText(msg);
+        return;
+      }
+
+      const card = document.createElement('div');
+      card.className = 'inline-card';
+
+      const head = document.createElement('div');
+      head.className = 'inline-card-head';
+      const title = document.createElement('span');
+      title.textContent = `近期日曆行程（今日 ${todayEvs.length} 場）`;
+      const hint = document.createElement('span');
+      hint.textContent = 'Google 日曆同步';
+      head.append(title, hint);
+      card.appendChild(head);
+
+      upcomingList.forEach((ev) => {
+        const row = document.createElement('div');
+        row.className = 'inline-todo-item';
+        row.style.cursor = 'default';
+
+        const body = document.createElement('div');
+        body.className = 'inline-todo-body';
+
+        const txt = document.createElement('div');
+        txt.className = 'inline-todo-txt';
+        txt.textContent = ev.title;
+        body.appendChild(txt);
+
+        const meta = document.createElement('div');
+        meta.className = 'inline-todo-meta';
+        const dayPill = document.createElement('span');
+        dayPill.className = `prio-pill ${ev.dayLabel === '今天' ? 'prio-high' : 'prio-medium'}`;
+        dayPill.textContent = ev.dayLabel;
+        meta.appendChild(dayPill);
+
+        const timeSpan = document.createElement('span');
+        timeSpan.textContent = ev.isAllDay ? '全天' : `${ev.startTime}${ev.endTime ? ` - ${ev.endTime}` : ''}`;
+        meta.appendChild(timeSpan);
+
+        if (ev.location) {
+          const locSpan = document.createElement('span');
+          locSpan.textContent = ` · ${ev.location}`;
+          meta.appendChild(locSpan);
+        }
+        body.appendChild(meta);
+        row.appendChild(body);
+        card.appendChild(row);
+      });
+
+      const cta = document.createElement('button');
+      cta.type = 'button';
+      cta.className = 'inline-card-cta';
+      cta.textContent = '請 Nova 結合待辦幫我規劃今天';
+      cta.addEventListener('click', () => {
+        cta.disabled = true;
+        cta.textContent = 'Nova 規劃中...';
+        sendMessage('請結合我今天與明天的 Google 日曆行程和目前待辦清單，幫我建議今天各時段怎麼安排最順', {
+          skipUserEcho: true,
+        });
+      });
+      card.appendChild(cta);
+
+      const firstToday = todayEvs.find((e) => !e.isPast) || upcomingList[0];
+      const whenTxt = firstToday.isAllDay ? `${firstToday.dayLabel}全天` : `${firstToday.dayLabel} ${firstToday.startTime}`;
+      const msg =
+        todayEvs.length > 0
+          ? `你今天有 ${todayEvs.length} 個日曆行程，最近一場是 ${whenTxt} 的「${firstToday.title}」。需要我幫你結合待辦排空檔嗎？`
+          : `你今天日曆沒有其他行程，下一場是 ${whenTxt} 的「${firstToday.title}」。`;
+      currentMood = 'calm';
+      appendMessage('assistant', msg, { customCardEl: card, hideTools: true });
+      speakText(msg);
+    }
+
     // 快捷按鈕秒開處理引擎
     function runInstantTodayTodos() {
       const pending = sortPendingTodos(cachedTodos);
@@ -2997,6 +3506,7 @@
       const reply = pool[Math.floor(Math.random() * pool.length)];
       currentMood = 'encourage';
       moodHoldUntil = performance.now() + 3400;
+      celebrateUntil = performance.now() + 2400;
       tapReactUntil = performance.now() + 1000;
       appendMessage('assistant', reply);
       speakText(reply);
@@ -3152,14 +3662,28 @@
             noteBadge = '已更新備忘錄';
           }
         }
+        let calBadge = '';
+        if (res.calendarActionResult && res.calendarActionResult.type === 'created' && res.calendarActionResult.event) {
+          const ev = res.calendarActionResult.event;
+          calBadge = `已排入 Google 日曆：${ev.title}（${ev.start.slice(5)}）`;
+        }
+
+        if (currentMood === 'encourage' || currentMood === 'happy') {
+          celebrateUntil = performance.now() + 1800;
+        }
 
         appendMessage('assistant', res.reply, {
           todoBadges,
           memoryBadge: memBadge,
           noteBadge,
+          calBadge,
         });
         if (Array.isArray(res.todos)) syncCachedTodos(res.todos);
         else updateTodoBadge(res.pendingTodoCount);
+        if (Array.isArray(res.upcomingEvents)) {
+          cachedUpcomingEvents = res.upcomingEvents;
+          calendarAuthorized = Boolean(res.calendarAuthorized);
+        }
         if (Array.isArray(res.facts)) renderFacts(res.facts);
         if (Array.isArray(res.notes)) renderNotes(res.notes);
         speakText(res.reply);
@@ -3208,7 +3732,11 @@
         renderNotes([
           { id: 'n_demo_1', text: '這是預覽備忘錄，可以一鍵複製或轉成待辦！', tag: '靈感', createdAt: '範例' },
         ]);
-        appendMessage('assistant', '嗨！我是你的 3D 虛擬助手 Nova，點下方快捷按鈕可以秒開待辦、拍照問我或記靈感喔！');
+        cachedUpcomingEvents = [
+          { id: 'ev_demo', dayLabel: '今天', title: '團隊週會（預覽行程）', isAllDay: false, startTime: '14:00', endTime: '15:00', location: '會議室 A', isPast: false },
+        ];
+        calendarAuthorized = true;
+        appendMessage('assistant', '嗨！我是你的 3D 虛擬助手 Nova，點下方快捷按鈕可以秒看今日行程、待辦、拍照問我或開啟免手持通話喔！');
         return;
       }
 
@@ -3227,6 +3755,10 @@
         document.getElementById('assistant-name').textContent = name;
         if (Array.isArray(initRes.todos)) syncCachedTodos(initRes.todos);
         else updateTodoBadge(initRes.pendingTodoCount);
+        if (Array.isArray(initRes.upcomingEvents)) {
+          cachedUpcomingEvents = initRes.upcomingEvents;
+          calendarAuthorized = Boolean(initRes.calendarAuthorized);
+        }
         renderFacts(initRes.facts || []);
         renderNotes(initRes.notes || []);
 
@@ -3412,7 +3944,8 @@
     document.querySelectorAll('.quick-chip').forEach((btn) => {
       btn.addEventListener('click', () => {
         const action = btn.dataset.action || '';
-        if (action === 'todos') runInstantTodayTodos();
+        if (action === 'schedule') runInstantSchedule();
+        else if (action === 'todos') runInstantTodayTodos();
         else if (action === 'quick-add') openQuickAddTray();
         else if (action === 'camera') photoInput.click();
         else if (action === 'prioritize') runInstantPrioritize();
@@ -3425,6 +3958,28 @@
           runInstantEncourage();
         }
       });
+    });
+
+    // 語音聲線／語速／音調控制
+    document.getElementById('cfg-voice').addEventListener('change', (e) => {
+      voicePrefs.voiceURI = e.target.value || '';
+      saveVoicePrefs();
+    });
+    document.getElementById('cfg-rate').addEventListener('input', (e) => {
+      voicePrefs.rate = Number(e.target.value) || 1.05;
+      document.getElementById('cfg-rate-val').textContent = `${voicePrefs.rate.toFixed(2)}x`;
+      saveVoicePrefs();
+    });
+    document.getElementById('cfg-pitch').addEventListener('input', (e) => {
+      voicePrefs.pitch = Number(e.target.value) || 1.08;
+      document.getElementById('cfg-pitch-val').textContent = voicePrefs.pitch.toFixed(2);
+      saveVoicePrefs();
+    });
+    document.getElementById('test-voice-btn').addEventListener('click', () => {
+      const prev = voiceEnabled;
+      voiceEnabled = true;
+      speakText('嗨，我是 Nova，這是你目前調整好的語音聲線與語速，聽起來還順耳嗎？');
+      voiceEnabled = prev;
     });
 
     document.getElementById('voice-toggle').addEventListener('click', (e) => {
