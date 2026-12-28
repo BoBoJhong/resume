@@ -3181,8 +3181,8 @@
       if (qApi) localStorage.setItem(STORAGE_API_KEY, qApi);
       if (qLiff) localStorage.setItem(STORAGE_AVATAR_LIFF_KEY, qLiff);
 
-      botApiUrl = qApi || DEFAULT_BOT_API_URL || localStorage.getItem(STORAGE_API_KEY) || '';
-      liffId = qLiff || DEFAULT_LIFF_ID || localStorage.getItem(STORAGE_AVATAR_LIFF_KEY) || '';
+      botApiUrl = qApi || localStorage.getItem(STORAGE_API_KEY) || DEFAULT_BOT_API_URL || '';
+      liffId = qLiff || localStorage.getItem(STORAGE_AVATAR_LIFF_KEY) || DEFAULT_LIFF_ID || '';
       const customVrmUrl = localStorage.getItem(STORAGE_VRM_URL_KEY) || '';
       const targetVrmUrl = customVrmUrl || DEFAULT_VRM_URL;
 

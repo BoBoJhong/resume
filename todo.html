@@ -1057,6 +1057,7 @@
     const STORAGE_API_KEY = 'BOBO_BOT_API_URL_V1';
     const STORAGE_TODO_LIFF_KEY = 'BOBO_TODO_LIFF_ID_V1';
     const STORAGE_CAL_OPEN_KEY = 'BOBO_TODO_CAL_OPEN_V1';
+    const STORAGE_TODO_CACHE_KEY = 'BOBO_TODO_CACHE_V1';
     const RING_CIRCUMFERENCE = 2 * Math.PI * 23;
 
     let botApiUrl = '';
@@ -1152,26 +1153,66 @@
       if (qApi) localStorage.setItem(STORAGE_API_KEY, qApi);
       if (qLiff) localStorage.setItem(STORAGE_TODO_LIFF_KEY, qLiff);
 
-      botApiUrl = qApi || DEFAULT_BOT_API_URL || localStorage.getItem(STORAGE_API_KEY) || '';
-      liffId = qLiff || DEFAULT_LIFF_ID || localStorage.getItem(STORAGE_TODO_LIFF_KEY) || '';
+      botApiUrl = qApi || localStorage.getItem(STORAGE_API_KEY) || DEFAULT_BOT_API_URL || '';
+      liffId = qLiff || localStorage.getItem(STORAGE_TODO_LIFF_KEY) || DEFAULT_LIFF_ID || '';
       document.getElementById('cfg-api').value = botApiUrl;
       document.getElementById('cfg-liff').value = liffId;
     }
 
-    async function callApi(appAction, extra) {
-      const res = await fetch(botApiUrl, {
-        method: 'POST',
-        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify({ appAction, accessToken: liffAccessToken, ...(extra || {}) }),
-      });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const data = await res.json();
-      if (!data || !data.ok) {
-        const err = new Error((data && data.error) || '請求失敗');
-        err.detectedUserId = data && data.detectedUserId;
-        throw err;
+    function saveTodoLocalCache() {
+      try {
+        localStorage.setItem(
+          STORAGE_TODO_CACHE_KEY,
+          JSON.stringify({ todos, calendarEvents, calendarAuthorized, savedAt: Date.now() })
+        );
+      } catch (_) {}
+    }
+
+    function hydrateTodoLocalCache() {
+      try {
+        const raw = localStorage.getItem(STORAGE_TODO_CACHE_KEY);
+        if (!raw) return false;
+        const parsed = JSON.parse(raw);
+        if (!parsed || !Array.isArray(parsed.todos)) return false;
+        todos = parsed.todos;
+        calendarEvents = Array.isArray(parsed.calendarEvents) ? parsed.calendarEvents : [];
+        calendarAuthorized = Boolean(parsed.calendarAuthorized);
+        renderCalendarStrip();
+        renderTodos();
+        document.getElementById('app-main').hidden = false;
+        document.getElementById('floating-dock').hidden = false;
+        return true;
+      } catch (_) {
+        return false;
       }
-      return data;
+    }
+
+    async function callApi(appAction, extra, timeoutMs) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(new Error('連線逾時，請稍後再試')), timeoutMs || 16000);
+      try {
+        const res = await fetch(botApiUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ appAction, accessToken: liffAccessToken, ...(extra || {}) }),
+          signal: controller.signal,
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        if (!data || !data.ok) {
+          const err = new Error((data && data.error) || '請求失敗');
+          err.detectedUserId = data && data.detectedUserId;
+          throw err;
+        }
+        return data;
+      } catch (err) {
+        if (err && err.name === 'AbortError') {
+          throw new Error('連線逾時，請稍後再試');
+        }
+        throw err;
+      } finally {
+        clearTimeout(timer);
+      }
     }
 
     function renderTodos() {
@@ -1190,11 +1231,26 @@
       const listEl = document.getElementById('todo-list');
       listEl.textContent = '';
 
+      const prioRank = { high: 0, medium: 1, low: 2 };
       const visible = todos.filter((t) => {
         if (activeFilter === 'pending') return !t.done;
         if (activeFilter === 'done') return t.done;
         return true;
       });
+      // 進行中清單自動依「優先級 -> 最近提醒時間」置頂，最急的事永遠在最前面
+      if (activeFilter === 'pending') {
+        visible.sort((a, b) => {
+          const pa = prioRank[a.priority] ?? 1;
+          const pb = prioRank[b.priority] ?? 1;
+          if (pa !== pb) return pa - pb;
+          const ta = a.remindAt || (a.dueDate ? `${a.dueDate} 23:59` : '');
+          const tb = b.remindAt || (b.dueDate ? `${b.dueDate} 23:59` : '');
+          if (ta && tb) return ta.localeCompare(tb);
+          if (ta) return -1;
+          if (tb) return 1;
+          return 0;
+        });
+      }
 
       if (visible.length === 0) {
         const empty = document.createElement('div');
@@ -1318,6 +1374,7 @@
         remEl.value = '';
         syncDockPickerLabels();
         renderTodos();
+        saveTodoLocalCache();
         if (remindAt) {
           showToast(
             res.calendarSynced
@@ -1376,6 +1433,7 @@
         document.getElementById('edit-modal').hidden = true;
         editingTodoId = '';
         renderTodos();
+        saveTodoLocalCache();
         if (remindAt) {
           showToast(
             res.calendarSynced
@@ -1399,6 +1457,7 @@
         const res = await callApi('todo_toggle', { id });
         todos = res.todos || todos;
         renderTodos();
+        saveTodoLocalCache();
       } catch (err) {
         showToast(err.message);
         await refreshTodos();
@@ -1424,6 +1483,7 @@
         const res = await callApi('todo_delete', { id });
         todos = res.todos || todos;
         renderTodos();
+        saveTodoLocalCache();
         showToast('已刪除');
       } catch (err) {
         showToast(err.message);
@@ -1445,6 +1505,7 @@
         const res = await callApi('todo_clear_done');
         todos = res.todos || [];
         renderTodos();
+        saveTodoLocalCache();
         showToast(`已清除 ${res.removed || doneCount} 項已完成`);
       } catch (err) {
         showToast(err.message);
@@ -1552,6 +1613,7 @@
         renderCalendarStrip();
       }
       renderTodos();
+      saveTodoLocalCache();
     }
 
     function showError(title, desc) {
@@ -1577,7 +1639,13 @@
       }
 
       document.getElementById('setup-card').hidden = true;
-      document.getElementById('status-label').textContent = '驗證中...';
+      // 先從本地快取 0ms 顯示上次清單，同時背景驗證並同步最新雲端資料
+      const hadCache = hydrateTodoLocalCache();
+      if (!hadCache) {
+        document.getElementById('status-label').textContent = '驗證中...';
+      } else {
+        document.getElementById('count-label').textContent = '背景同步雲端中...';
+      }
 
       try {
         await liff.init({ liffId });
