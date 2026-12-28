@@ -71,12 +71,17 @@
       gap: 2px;
     }
     .nav-item {
+      border: 0;
+      background: transparent;
       padding: 5px 12px;
       border-radius: 999px;
       font-size: 12px;
       font-weight: 700;
       color: #B8C8DB;
       text-decoration: none;
+      cursor: pointer;
+      font-family: inherit;
+      transition: background 0.15s ease, color 0.15s ease;
     }
     .nav-item.is-active {
       background: #F6F5F2;
@@ -290,6 +295,105 @@
       padding: 8px 0 2px;
       font-size: 12px;
       color: var(--muted);
+    }
+
+    .inline-link {
+      color: #1D4ED8;
+      text-decoration: underline;
+      text-underline-offset: 2px;
+      word-break: break-all;
+    }
+    .sheet-label-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 5px;
+    }
+    .sheet-label-row .sheet-label {
+      margin-bottom: 0;
+    }
+    .sheet-copy-btn {
+      border: 1px solid #D6D3CD;
+      background: var(--card);
+      color: var(--ti-mid);
+      border-radius: 999px;
+      padding: 2px 9px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .sheet-copy-btn:active {
+      background: var(--ti-tint);
+    }
+
+    /* 筆記頁清單與卡片樣式 */
+    .note-list {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+    .note-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 15px;
+      padding: 13px 14px;
+      box-shadow: 0 2px 8px rgba(28, 25, 23, 0.03);
+    }
+    .note-card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 7px;
+      font-size: 11px;
+      color: var(--muted);
+    }
+    .note-tag-pill {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--ti-tint);
+      color: var(--ti-mid);
+      font-size: 10.5px;
+      font-weight: 700;
+    }
+    .note-card-body {
+      font-size: 14.5px;
+      line-height: 1.55;
+      color: var(--ink);
+      white-space: pre-wrap;
+      word-break: break-word;
+      cursor: pointer;
+    }
+    .note-card-foot {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 10px;
+      padding-top: 8px;
+      border-top: 1px solid #F0EDE6;
+      flex-wrap: wrap;
+    }
+    .note-act-btn {
+      border: 1px solid var(--border);
+      background: #F4F2EE;
+      color: #44403C;
+      border-radius: 8px;
+      padding: 4px 10px;
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .note-act-btn:active {
+      background: var(--ti-tint);
+      color: var(--ti-mid);
+    }
+    .note-act-btn.is-danger {
+      margin-left: auto;
+      color: #B91C1C;
+      border-color: #FECACA;
+      background: #FEF2F2;
     }
 
     /* 分段篩選列 */
@@ -875,9 +979,10 @@
   <header class="hero">
     <div class="hero-inner">
       <div class="hero-top">
-        <div class="nav-switch">
-          <span class="nav-item is-active">待辦清單</span>
-          <a class="nav-item" id="go-avatar-link" href="https://liff.line.me/2013446475-ivPQKsXc">虛擬助手</a>
+        <div class="nav-switch" id="nav-switch">
+          <button type="button" class="nav-item is-active" id="tab-todos-btn" data-tab="todos">待辦</button>
+          <button type="button" class="nav-item" id="tab-notes-btn" data-tab="notes">筆記</button>
+          <a class="nav-item" id="go-avatar-link" href="https://liff.line.me/2013446475-ivPQKsXc">Nova</a>
         </div>
         <button type="button" class="icon-btn" id="settings-btn" title="連線設定" aria-label="連線設定">
           <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
@@ -923,38 +1028,46 @@
     </section>
 
     <div id="app-main" hidden>
-      <!-- 今日 Google 日曆極簡可折疊條 -->
-      <section class="cal-strip" id="cal-strip" hidden>
-        <button type="button" class="cal-toggle" id="cal-toggle-btn" aria-expanded="false">
-          <span class="cal-toggle-left">
-            <span class="cal-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+      <!-- 分頁 1：待辦事項 -->
+      <div id="todos-view">
+        <!-- 今日 Google 日曆極簡可折疊條 -->
+        <section class="cal-strip" id="cal-strip" hidden>
+          <button type="button" class="cal-toggle" id="cal-toggle-btn" aria-expanded="false">
+            <span class="cal-toggle-left">
+              <span class="cal-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+              </span>
+              <span class="cal-label">今日行程</span>
+              <span class="cal-count" id="cal-count">0</span>
+              <span class="cal-preview" id="cal-preview"></span>
             </span>
-            <span class="cal-label">今日行程</span>
-            <span class="cal-count" id="cal-count">0</span>
-            <span class="cal-preview" id="cal-preview"></span>
-          </span>
-          <span class="cal-chev" aria-hidden="true">
-            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
-          </span>
-        </button>
-        <div class="cal-body" id="cal-body" hidden></div>
-      </section>
+            <span class="cal-chev" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+            </span>
+          </button>
+          <div class="cal-body" id="cal-body" hidden></div>
+        </section>
 
-      <div class="filter-bar">
-        <div class="seg" id="filter-seg">
-          <button type="button" class="seg-btn is-active" data-filter="pending">進行中</button>
-          <button type="button" class="seg-btn" data-filter="done">已完成</button>
-          <button type="button" class="seg-btn" data-filter="all">全部</button>
+        <div class="filter-bar">
+          <div class="seg" id="filter-seg">
+            <button type="button" class="seg-btn is-active" data-filter="pending">進行中</button>
+            <button type="button" class="seg-btn" data-filter="done">已完成</button>
+            <button type="button" class="seg-btn" data-filter="all">全部</button>
+          </div>
+          <button type="button" class="clear-btn" id="clear-done-btn">清除已完成</button>
         </div>
-        <button type="button" class="clear-btn" id="clear-done-btn">清除已完成</button>
+
+        <section class="todo-list" id="todo-list"></section>
       </div>
 
-      <section class="todo-list" id="todo-list"></section>
+      <!-- 分頁 2：靈感筆記（與 Nova 雲端同步、支援編輯與一鍵轉待辦） -->
+      <div id="notes-view" hidden>
+        <section class="note-list" id="note-list"></section>
+      </div>
     </div>
   </main>
 
-  <!-- 底部懸浮快記列 -->
+  <!-- 底部常駐新增列（待辦分頁用） -->
   <div class="floating-dock" id="floating-dock" hidden>
     <div class="dock-inner">
       <div class="dock-row">
@@ -985,6 +1098,24 @@
     </div>
   </div>
 
+  <!-- 底部常駐新增列（筆記分頁用） -->
+  <div class="floating-dock" id="notes-dock" hidden>
+    <div class="dock-inner">
+      <div class="dock-row">
+        <input id="note-add-input" class="dock-input" type="text" placeholder="記下靈感、連結、草稿或備忘..." maxlength="800" />
+        <button id="note-add-btn" class="dock-submit" type="button">儲存</button>
+      </div>
+      <div class="dock-options">
+        <div class="chip-group" id="note-tag-group">
+          <button type="button" class="opt-chip is-active" data-note-tag="靈感">靈感</button>
+          <button type="button" class="opt-chip" data-note-tag="隨手記">隨手記</button>
+          <button type="button" class="opt-chip" data-note-tag="草稿">草稿</button>
+          <button type="button" class="opt-chip" data-note-tag="連結">連結</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- 完整編輯單筆待辦抽屜（標題 / 備註 / 優先級 / Google 日曆提醒） -->
   <div class="modal-bg" id="edit-modal" hidden>
     <div class="sheet">
@@ -997,7 +1128,10 @@
       </div>
 
       <div class="sheet-field">
-        <label class="sheet-label" for="edit-note-input">備註內容（選填）</label>
+        <div class="sheet-label-row">
+          <label class="sheet-label" for="edit-note-input">備註內容（選填）</label>
+          <button type="button" class="sheet-copy-btn" id="copy-edit-note-btn">複製備註</button>
+        </div>
         <textarea id="edit-note-input" class="sheet-textarea" maxlength="600" placeholder="可寫下細節、地點、連結或注意事項（設定提醒時也會同步顯示在 Google 日曆裡）..."></textarea>
       </div>
 
@@ -1037,6 +1171,38 @@
     </div>
   </div>
 
+  <!-- 編輯單則筆記抽屜 -->
+  <div class="modal-bg" id="note-edit-modal" hidden>
+    <div class="sheet">
+      <div class="sheet-handle"></div>
+      <h3 class="sheet-title">編輯筆記</h3>
+
+      <div class="sheet-field">
+        <span class="sheet-label">分類標籤</span>
+        <div class="chip-group" id="edit-note-tag-group">
+          <button type="button" class="opt-chip" data-edit-note-tag="靈感">靈感</button>
+          <button type="button" class="opt-chip" data-edit-note-tag="隨手記">隨手記</button>
+          <button type="button" class="opt-chip" data-edit-note-tag="草稿">草稿</button>
+          <button type="button" class="opt-chip" data-edit-note-tag="連結">連結</button>
+          <button type="button" class="opt-chip" data-edit-note-tag="對話收藏">對話收藏</button>
+        </div>
+      </div>
+
+      <div class="sheet-field">
+        <div class="sheet-label-row">
+          <label class="sheet-label" for="edit-note-body-input">筆記內容</label>
+          <button type="button" class="sheet-copy-btn" id="copy-note-modal-btn">複製全文</button>
+        </div>
+        <textarea id="edit-note-body-input" class="sheet-textarea" rows="5" maxlength="800" placeholder="輸入筆記內容或貼上連結..."></textarea>
+      </div>
+
+      <div class="sheet-btns">
+        <button type="button" class="dock-submit" id="save-note-edit-btn" style="flex:1;height:42px;">儲存筆記</button>
+        <button type="button" class="btn-ghost" id="close-note-edit-btn" style="height:42px;">取消</button>
+      </div>
+    </div>
+  </div>
+
   <div class="confirm-bg" id="confirm-modal" hidden>
     <div class="confirm-card" role="dialog" aria-modal="true" aria-labelledby="confirm-title">
       <h3 class="confirm-title" id="confirm-title">確定要執行嗎？</h3>
@@ -1064,12 +1230,17 @@
     let liffId = '';
     let liffAccessToken = '';
     let todos = [];
+    let notes = [];
     let calendarEvents = [];
     let calendarAuthorized = false;
+    let activeTab = 'todos';
     let activeFilter = 'pending';
     let selectedPrio = 'medium';
+    let selectedNoteTag = '靈感';
     let editingTodoId = '';
     let editingPrio = 'medium';
+    let editingNoteId = '';
+    let editingNoteTag = '靈感';
 
     // 顯示今天日期
     (function initTodayHeader() {
@@ -1159,11 +1330,64 @@
       document.getElementById('cfg-liff').value = liffId;
     }
 
+    async function copyTextToClipboard(text) {
+      const str = String(text || '');
+      if (!str) return false;
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(str);
+          return true;
+        }
+      } catch (_) {}
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = str;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        const ok = document.execCommand('copy');
+        document.body.removeChild(ta);
+        return ok;
+      } catch (_) {
+        return false;
+      }
+    }
+
+    // 安全地將純文字中的 http(s) 網址轉為可點擊連結（防 XSS，點擊不冒泡觸發編輯抽屜）
+    function renderTextWithLinks(container, rawText) {
+      container.textContent = '';
+      const text = String(rawText || '');
+      const urlRe = /https?:\/\/[^\s<>"'）】」]+/gi;
+      let lastIdx = 0;
+      let match;
+      while ((match = urlRe.exec(text)) !== null) {
+        if (match.index > lastIdx) {
+          container.appendChild(document.createTextNode(text.slice(lastIdx, match.index)));
+        }
+        const rawUrl = match[0];
+        const a = document.createElement('a');
+        a.className = 'inline-link';
+        a.href = rawUrl;
+        a.target = '_blank';
+        a.rel = 'noopener noreferrer';
+        a.textContent = rawUrl;
+        a.addEventListener('click', (e) => {
+          e.stopPropagation();
+        });
+        container.appendChild(a);
+        lastIdx = match.index + rawUrl.length;
+      }
+      if (lastIdx < text.length) {
+        container.appendChild(document.createTextNode(text.slice(lastIdx)));
+      }
+    }
+
     function saveTodoLocalCache() {
       try {
         localStorage.setItem(
           STORAGE_TODO_CACHE_KEY,
-          JSON.stringify({ todos, calendarEvents, calendarAuthorized, savedAt: Date.now() })
+          JSON.stringify({ todos, notes, calendarEvents, calendarAuthorized, savedAt: Date.now() })
         );
       } catch (_) {}
     }
@@ -1175,16 +1399,55 @@
         const parsed = JSON.parse(raw);
         if (!parsed || !Array.isArray(parsed.todos)) return false;
         todos = parsed.todos;
+        notes = Array.isArray(parsed.notes) ? parsed.notes : [];
         calendarEvents = Array.isArray(parsed.calendarEvents) ? parsed.calendarEvents : [];
         calendarAuthorized = Boolean(parsed.calendarAuthorized);
         renderCalendarStrip();
         renderTodos();
+        renderNotes();
         document.getElementById('app-main').hidden = false;
-        document.getElementById('floating-dock').hidden = false;
+        syncTabVisibility();
         return true;
       } catch (_) {
         return false;
       }
+    }
+
+    function syncTabVisibility() {
+      const isNotes = activeTab === 'notes';
+      document.getElementById('tab-todos-btn').classList.toggle('is-active', !isNotes);
+      document.getElementById('tab-notes-btn').classList.toggle('is-active', isNotes);
+      document.getElementById('todos-view').hidden = isNotes;
+      document.getElementById('notes-view').hidden = !isNotes;
+
+      const appVisible = !document.getElementById('app-main').hidden;
+      document.getElementById('floating-dock').hidden = !appVisible || isNotes;
+      document.getElementById('notes-dock').hidden = !appVisible || !isNotes;
+      updateHeroSummary();
+    }
+
+    function updateHeroSummary() {
+      if (activeTab === 'notes') {
+        document.getElementById('status-label').textContent =
+          notes.length === 0 ? '筆記本是空的' : `${notes.length} 則筆記`;
+        document.getElementById('count-label').textContent =
+          '與 Nova 雲端同步，點擊內容即可編輯或開啟網址';
+        const pct = Math.min(100, Math.round((notes.length / 40) * 100));
+        document.getElementById('ring-pct').textContent = `${notes.length}`;
+        document.getElementById('ring-fg').style.strokeDashoffset = String(RING_CIRCUMFERENCE * (1 - pct / 100));
+        return;
+      }
+      const pendingCount = todos.filter((t) => !t.done).length;
+      const doneCount = todos.length - pendingCount;
+      const pct = todos.length > 0 ? Math.round((doneCount / todos.length) * 100) : 0;
+
+      document.getElementById('status-label').textContent =
+        todos.length === 0 ? '清單很清爽' : pendingCount === 0 ? '今日全部完成' : `${pendingCount} 件待處理`;
+      document.getElementById('count-label').textContent =
+        todos.length === 0 ? '點下方輸入或對 Nova 說「幫我記待辦」' : `已完成 ${doneCount} / 共 ${todos.length} 件`;
+
+      document.getElementById('ring-pct').textContent = `${pct}%`;
+      document.getElementById('ring-fg').style.strokeDashoffset = String(RING_CIRCUMFERENCE * (1 - pct / 100));
     }
 
     async function callApi(appAction, extra, timeoutMs) {
@@ -1216,17 +1479,7 @@
     }
 
     function renderTodos() {
-      const pendingCount = todos.filter((t) => !t.done).length;
-      const doneCount = todos.length - pendingCount;
-      const pct = todos.length > 0 ? Math.round((doneCount / todos.length) * 100) : 0;
-
-      document.getElementById('status-label').textContent =
-        todos.length === 0 ? '清單很清爽' : pendingCount === 0 ? '今日全部完成' : `${pendingCount} 件待處理`;
-      document.getElementById('count-label').textContent =
-        todos.length === 0 ? '點下方輸入或對 Nova 說「幫我記待辦」' : `已完成 ${doneCount} / 共 ${todos.length} 件`;
-
-      document.getElementById('ring-pct').textContent = `${pct}%`;
-      document.getElementById('ring-fg').style.strokeDashoffset = String(RING_CIRCUMFERENCE * (1 - pct / 100));
+      updateHeroSummary();
 
       const listEl = document.getElementById('todo-list');
       listEl.textContent = '';
@@ -1291,7 +1544,7 @@
         if (item.note) {
           const noteEl = document.createElement('div');
           noteEl.className = 'todo-note-preview';
-          noteEl.textContent = item.note;
+          renderTextWithLinks(noteEl, item.note);
           body.appendChild(noteEl);
         }
 
@@ -1604,21 +1857,196 @@
       }
     }
 
+    function renderNotes() {
+      updateHeroSummary();
+      const listEl = document.getElementById('note-list');
+      listEl.textContent = '';
+
+      if (notes.length === 0) {
+        const empty = document.createElement('div');
+        empty.className = 'bento';
+        empty.innerHTML =
+          '<strong>目前還沒有筆記</strong>在下方直接記下靈感、連結或草稿，或在 Nova 對話氣泡點「存筆記」都會同步出現在這裡。';
+        listEl.appendChild(empty);
+        return;
+      }
+
+      notes.forEach((item) => {
+        const card = document.createElement('article');
+        card.className = 'note-card';
+
+        const head = document.createElement('div');
+        head.className = 'note-card-head';
+        const tag = document.createElement('span');
+        tag.className = 'note-tag-pill';
+        tag.textContent = item.tag || '靈感';
+        const tm = document.createElement('span');
+        tm.textContent = item.updatedAt ? `更新 ${item.updatedAt}` : (item.createdAt || '');
+        head.append(tag, tm);
+
+        const body = document.createElement('div');
+        body.className = 'note-card-body';
+        renderTextWithLinks(body, item.text);
+        body.addEventListener('click', () => openNoteEditModal(item));
+
+        const foot = document.createElement('div');
+        foot.className = 'note-card-foot';
+
+        const cpBtn = document.createElement('button');
+        cpBtn.type = 'button';
+        cpBtn.className = 'note-act-btn';
+        cpBtn.textContent = '複製';
+        cpBtn.addEventListener('click', async () => {
+          if (await copyTextToClipboard(item.text)) showToast('已複製筆記');
+          else showToast('無法複製，請長按文字');
+        });
+
+        const toTodoBtn = document.createElement('button');
+        toTodoBtn.type = 'button';
+        toTodoBtn.className = 'note-act-btn';
+        toTodoBtn.textContent = '轉待辦';
+        toTodoBtn.addEventListener('click', () => convertNoteToTodo(item));
+
+        const edBtn = document.createElement('button');
+        edBtn.type = 'button';
+        edBtn.className = 'note-act-btn';
+        edBtn.textContent = '編輯';
+        edBtn.addEventListener('click', () => openNoteEditModal(item));
+
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.className = 'note-act-btn is-danger';
+        delBtn.textContent = '刪除';
+        delBtn.addEventListener('click', () => deleteNoteItem(item));
+
+        foot.append(cpBtn, toTodoBtn, edBtn, delBtn);
+        card.append(head, body, foot);
+        listEl.appendChild(card);
+      });
+    }
+
+    async function addNoteItem() {
+      const inp = document.getElementById('note-add-input');
+      const text = inp.value.trim();
+      if (!text) return;
+
+      const btn = document.getElementById('note-add-btn');
+      btn.disabled = true;
+      try {
+        const res = await callApi('note_add', { text, tag: selectedNoteTag });
+        notes = res.notes || notes;
+        inp.value = '';
+        renderNotes();
+        saveTodoLocalCache();
+        showToast('已儲存筆記');
+      } catch (err) {
+        showToast(err.message);
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    function openNoteEditModal(item) {
+      editingNoteId = item.id;
+      editingNoteTag = item.tag || '靈感';
+      document.getElementById('edit-note-body-input').value = item.text || '';
+      document.querySelectorAll('#edit-note-tag-group .opt-chip').forEach((b) => {
+        b.classList.toggle('is-active', b.dataset.editNoteTag === editingNoteTag);
+      });
+      document.getElementById('note-edit-modal').hidden = false;
+    }
+
+    async function saveEditedNote() {
+      if (!editingNoteId) return;
+      const text = document.getElementById('edit-note-body-input').value.trim();
+      if (!text) {
+        showToast('筆記內容不能為空');
+        return;
+      }
+      const btn = document.getElementById('save-note-edit-btn');
+      btn.disabled = true;
+      try {
+        const res = await callApi('note_update', {
+          id: editingNoteId,
+          text,
+          tag: editingNoteTag,
+        });
+        notes = res.notes || notes;
+        document.getElementById('note-edit-modal').hidden = true;
+        editingNoteId = '';
+        renderNotes();
+        saveTodoLocalCache();
+        showToast('已更新筆記');
+      } catch (err) {
+        showToast(err.message);
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    async function deleteNoteItem(item) {
+      const ok = await askConfirm({
+        title: '確定要刪除這則筆記嗎？',
+        desc: `「${String(item.text || '').slice(0, 40)}」刪除後無法復原。`,
+        confirmText: '刪除',
+      });
+      if (!ok) return;
+
+      notes = notes.filter((n) => n.id !== item.id);
+      renderNotes();
+      saveTodoLocalCache();
+      try {
+        const res = await callApi('note_delete', { id: item.id });
+        if (Array.isArray(res.notes)) notes = res.notes;
+        renderNotes();
+        saveTodoLocalCache();
+        showToast('已刪除筆記');
+      } catch (err) {
+        showToast(err.message);
+        await refreshTodos();
+      }
+    }
+
+    async function convertNoteToTodo(item) {
+      const firstLine = String(item.text || '').split('\n')[0].trim().slice(0, 120);
+      const restNote = String(item.text || '').length > firstLine.length ? String(item.text || '').trim() : '';
+      try {
+        const res = await callApi('todo_add', {
+          text: firstLine || item.text.slice(0, 120),
+          note: restNote,
+          priority: 'medium',
+          dueDate: '',
+          remindAt: '',
+        });
+        todos = res.todos || todos;
+        renderTodos();
+        saveTodoLocalCache();
+        showToast('已轉入待辦清單');
+      } catch (err) {
+        showToast(err.message);
+      }
+    }
+
     async function refreshTodos() {
       const res = await callApi('todo_list');
       todos = res.todos || [];
+      if (Array.isArray(res.notes)) {
+        notes = res.notes;
+      }
       if (Array.isArray(res.calendarEvents)) {
         calendarEvents = res.calendarEvents;
         calendarAuthorized = Boolean(res.calendarAuthorized);
         renderCalendarStrip();
       }
       renderTodos();
+      renderNotes();
       saveTodoLocalCache();
     }
 
     function showError(title, desc) {
       document.getElementById('app-main').hidden = true;
       document.getElementById('floating-dock').hidden = true;
+      document.getElementById('notes-dock').hidden = true;
       document.getElementById('setup-card').hidden = true;
       document.getElementById('error-title').textContent = title;
       document.getElementById('error-desc').textContent = desc;
@@ -1633,13 +2061,14 @@
       if (!botApiUrl || !liffId) {
         document.getElementById('app-main').hidden = true;
         document.getElementById('floating-dock').hidden = true;
+        document.getElementById('notes-dock').hidden = true;
         document.getElementById('setup-card').hidden = false;
         document.getElementById('status-label').textContent = '尚未設定';
         return;
       }
 
       document.getElementById('setup-card').hidden = true;
-      // 先從本地快取 0ms 顯示上次清單，同時背景驗證並同步最新雲端資料
+      // 先從本地快取 0ms 顯示上次清單與筆記，同時背景驗證並同步最新雲端資料
       const hadCache = hydrateTodoLocalCache();
       if (!hadCache) {
         document.getElementById('status-label').textContent = '驗證中...';
@@ -1655,13 +2084,59 @@
 
         await refreshTodos();
         document.getElementById('app-main').hidden = false;
-        document.getElementById('floating-dock').hidden = false;
+        syncTabVisibility();
       } catch (err) {
         let msg = err && err.message ? err.message : String(err);
         if (err && err.detectedUserId) msg += `\n\n偵測到的 LIFF userId：\n${err.detectedUserId}`;
         showError('無法存取待辦清單', msg);
       }
     }
+
+    document.getElementById('tab-todos-btn').addEventListener('click', () => {
+      activeTab = 'todos';
+      syncTabVisibility();
+    });
+    document.getElementById('tab-notes-btn').addEventListener('click', () => {
+      activeTab = 'notes';
+      syncTabVisibility();
+    });
+
+    document.getElementById('note-add-btn').addEventListener('click', addNoteItem);
+    document.getElementById('note-add-input').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') addNoteItem();
+    });
+    document.getElementById('note-tag-group').addEventListener('click', (e) => {
+      const btn = e.target.closest('.opt-chip');
+      if (!btn) return;
+      selectedNoteTag = btn.dataset.noteTag || '靈感';
+      document.querySelectorAll('#note-tag-group .opt-chip').forEach((b) => b.classList.toggle('is-active', b === btn));
+    });
+
+    document.getElementById('copy-edit-note-btn').addEventListener('click', async () => {
+      const val = document.getElementById('edit-note-input').value.trim();
+      if (!val) { showToast('目前沒有備註內容'); return; }
+      if (await copyTextToClipboard(val)) showToast('已複製備註');
+      else showToast('無法複製，請長按文字');
+    });
+
+    const noteEditModal = document.getElementById('note-edit-modal');
+    document.getElementById('close-note-edit-btn').addEventListener('click', () => { noteEditModal.hidden = true; });
+    noteEditModal.addEventListener('click', (e) => { if (e.target === noteEditModal) noteEditModal.hidden = true; });
+    document.getElementById('edit-note-tag-group').addEventListener('click', (e) => {
+      const btn = e.target.closest('.opt-chip');
+      if (!btn) return;
+      editingNoteTag = btn.dataset.editNoteTag || '靈感';
+      document.querySelectorAll('#edit-note-tag-group .opt-chip').forEach((b) => {
+        b.classList.toggle('is-active', b === btn);
+      });
+    });
+    document.getElementById('copy-note-modal-btn').addEventListener('click', async () => {
+      const val = document.getElementById('edit-note-body-input').value.trim();
+      if (!val) { showToast('目前沒有筆記內容'); return; }
+      if (await copyTextToClipboard(val)) showToast('已複製全文');
+      else showToast('無法複製，請長按文字');
+    });
+    document.getElementById('save-note-edit-btn').addEventListener('click', saveEditedNote);
 
     document.getElementById('cal-toggle-btn').addEventListener('click', () => {
       const isOpen = document.getElementById('cal-strip').classList.contains('is-open');

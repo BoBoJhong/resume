@@ -1355,7 +1355,7 @@
       <div class="field">
         <label for="new-note-input">隨手記下靈感、草稿或備忘</label>
         <div style="display:flex;gap:6px;">
-          <input id="new-note-input" type="text" placeholder="例如：下週提案開頭金句、想去的餐廳..." maxlength="240" />
+          <input id="new-note-input" type="text" placeholder="例如：下週提案開頭金句、想去的餐廳..." maxlength="800" />
           <button type="button" class="btn-primary" id="add-note-btn" style="flex:0 0 auto;padding:0 14px;">儲存</button>
         </div>
       </div>
@@ -2646,7 +2646,7 @@
     }
 
     async function saveQuickNote(text, tag) {
-      const clean = String(text || '').trim().slice(0, 240);
+      const clean = String(text || '').trim().slice(0, 800);
       if (!clean) return;
       if (!isConnected) {
         const localItem = {
