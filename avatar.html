@@ -46,7 +46,7 @@
       -webkit-font-smoothing: antialiased;
     }
 
-    /* 全螢幕沉浸式單一色系舞台（依台灣時間自動切換晨／日／暮／深夜氛圍光） */
+    /* 全螢幕沉浸式動態舞台（依台灣時間自動切換清晨／日間／傍晚／深夜光影，亦可於設定預覽） */
     .app-shell {
       position: relative;
       width: 100%;
@@ -55,49 +55,85 @@
       margin: 0 auto;
       overflow: hidden;
       background:
-        radial-gradient(ellipse 90% 55% at 50% 28%, rgba(56, 86, 122, 0.65) 0%, rgba(27, 40, 58, 0.25) 55%, transparent 100%),
-        linear-gradient(180deg, #1A2637 0%, #1F2E41 42%, #15202E 78%, #101823 100%);
-      transition: background 0.8s ease;
+        radial-gradient(ellipse 96% 58% at 50% 24%, rgba(125, 211, 252, 0.38) 0%, rgba(45, 96, 152, 0.28) 48%, transparent 100%),
+        linear-gradient(180deg, #1F5488 0%, #3373AD 38%, #203F62 72%, #111D2D 100%);
+      transition: background 0.85s ease;
     }
     .app-shell.theme-morning {
       background:
-        radial-gradient(ellipse 92% 56% at 50% 24%, rgba(125, 168, 212, 0.52) 0%, rgba(217, 174, 126, 0.18) 46%, transparent 100%),
-        linear-gradient(180deg, #213247 0%, #263950 42%, #182536 78%, #111A27 100%);
+        radial-gradient(ellipse 95% 58% at 50% 34%, rgba(253, 211, 138, 0.42) 0%, rgba(244, 174, 130, 0.22) 44%, transparent 100%),
+        linear-gradient(180deg, #2E5885 0%, #4C7BA6 38%, #5D6B7E 70%, #172334 100%);
+    }
+    .app-shell.theme-day {
+      background:
+        radial-gradient(ellipse 96% 58% at 50% 24%, rgba(147, 224, 255, 0.40) 0%, rgba(56, 128, 196, 0.26) 48%, transparent 100%),
+        linear-gradient(180deg, #1F5488 0%, #3373AD 38%, #203F62 72%, #111D2D 100%);
     }
     .app-shell.theme-evening {
       background:
-        radial-gradient(ellipse 90% 55% at 50% 28%, rgba(92, 102, 148, 0.54) 0%, rgba(180, 124, 96, 0.16) 52%, transparent 100%),
-        linear-gradient(180deg, #1C2338 0%, #202A40 42%, #151D2C 78%, #0F1622 100%);
+        radial-gradient(ellipse 96% 58% at 50% 36%, rgba(251, 146, 110, 0.40) 0%, rgba(154, 86, 132, 0.28) 48%, transparent 100%),
+        linear-gradient(180deg, #2C2252 0%, #4E3361 38%, #683C52 68%, #141524 100%);
     }
     .app-shell.theme-night {
       background:
-        radial-gradient(ellipse 88% 52% at 50% 28%, rgba(44, 64, 96, 0.56) 0%, rgba(22, 33, 50, 0.28) 55%, transparent 100%),
-        linear-gradient(180deg, #111926 0%, #162131 42%, #101824 78%, #0B111A 100%);
+        radial-gradient(ellipse 92% 54% at 50% 28%, rgba(79, 136, 224, 0.34) 0%, rgba(44, 68, 128, 0.26) 50%, transparent 100%),
+        linear-gradient(180deg, #080E1C 0%, #101E3A 40%, #0B1528 74%, #050810 100%);
+    }
+
+    /* 深夜專屬微星光背景層 */
+    .sky-stars {
+      position: absolute;
+      inset: 0 0 42% 0;
+      pointer-events: none;
+      z-index: 0;
+      opacity: 0;
+      transition: opacity 0.9s ease;
+      background-image:
+        radial-gradient(1.4px 1.4px at 14% 16%, rgba(255, 255, 255, 0.85), transparent),
+        radial-gradient(1.2px 1.2px at 28% 10%, rgba(186, 230, 253, 0.78), transparent),
+        radial-gradient(1.6px 1.6px at 42% 22%, rgba(255, 255, 255, 0.7), transparent),
+        radial-gradient(1.2px 1.2px at 66% 12%, rgba(224, 242, 254, 0.82), transparent),
+        radial-gradient(1.5px 1.5px at 82% 18%, rgba(255, 255, 255, 0.85), transparent),
+        radial-gradient(1.1px 1.1px at 90% 30%, rgba(186, 230, 253, 0.72), transparent),
+        radial-gradient(1.3px 1.3px at 18% 36%, rgba(255, 255, 255, 0.65), transparent),
+        radial-gradient(1.2px 1.2px at 76% 38%, rgba(199, 210, 254, 0.75), transparent),
+        radial-gradient(1px 1px at 34% 44%, rgba(255, 255, 255, 0.55), transparent),
+        radial-gradient(1.4px 1.4px at 56% 8%, rgba(255, 255, 255, 0.8), transparent),
+        radial-gradient(1px 1px at 8% 28%, rgba(186, 230, 253, 0.65), transparent),
+        radial-gradient(1.2px 1.2px at 62% 32%, rgba(255, 255, 255, 0.6), transparent);
+      animation: starTwinkle 5.5s ease-in-out infinite alternate;
+    }
+    .app-shell.theme-night .sky-stars {
+      opacity: 0.92;
+    }
+    @keyframes starTwinkle {
+      0% { filter: brightness(0.85); }
+      100% { filter: brightness(1.25); }
     }
 
     /* 背景微光粒子光暈 */
     .ambient-orb {
       position: absolute;
       border-radius: 50%;
-      filter: blur(64px);
+      filter: blur(58px);
       pointer-events: none;
       z-index: 0;
+      transition: background 0.85s ease, transform 0.35s ease, opacity 0.35s ease;
     }
     .ambient-orb-1 {
-      width: 260px;
-      height: 260px;
-      top: 10%;
+      width: 290px;
+      height: 290px;
+      top: 8%;
       left: 50%;
       transform: translateX(-50%);
-      background: rgba(125, 211, 252, 0.16);
-      transition: transform 0.35s ease, opacity 0.35s ease;
+      background: rgba(125, 211, 252, 0.32);
     }
     .ambient-orb-2 {
-      width: 220px;
-      height: 220px;
-      bottom: 18%;
-      right: -60px;
-      background: rgba(56, 189, 248, 0.08);
+      width: 240px;
+      height: 240px;
+      bottom: 22%;
+      right: -55px;
+      background: rgba(56, 189, 248, 0.18);
     }
 
     /* 角色沉浸式主舞台（佔滿上中段，呼吸感極佳） */
@@ -207,19 +243,19 @@
       cursor: pointer;
     }
 
-    /* 底部深色漸層遮罩，確保浮動對話文字在任何角度都超清楚 */
+    /* 底部深色漸層遮罩，確保浮動對話文字清晰同時保留上方天色與光暈 */
     .bottom-scrim {
       position: absolute;
       left: 0;
       right: 0;
       bottom: 0;
-      height: 62%;
+      height: 56%;
       background: linear-gradient(
         180deg,
-        rgba(16, 24, 35, 0) 0%,
-        rgba(16, 24, 35, 0.35) 26%,
-        rgba(14, 21, 31, 0.84) 58%,
-        rgba(13, 19, 28, 0.97) 100%
+        rgba(12, 18, 28, 0) 0%,
+        rgba(12, 18, 28, 0.26) 32%,
+        rgba(12, 18, 28, 0.78) 64%,
+        rgba(10, 15, 24, 0.95) 100%
       );
       pointer-events: none;
       z-index: 3;
@@ -1244,8 +1280,9 @@
 </head>
 <body>
   <div class="app-shell">
+    <div class="sky-stars" aria-hidden="true"></div>
     <div class="ambient-orb ambient-orb-1" id="ambient-orb"></div>
-    <div class="ambient-orb ambient-orb-2"></div>
+    <div class="ambient-orb ambient-orb-2" id="ambient-orb-2"></div>
 
     <!-- 頂部懸浮欄 -->
     <header class="topbar">
@@ -1458,6 +1495,18 @@
       </div>
 
       <div class="field">
+        <label for="cfg-theme">舞台光影背景</label>
+        <select id="cfg-theme" class="voice-select">
+          <option value="auto">自動依台灣時間切換</option>
+          <option value="morning">清晨微光（暖陽晨霧）</option>
+          <option value="day">日間晴空（通透日照）</option>
+          <option value="evening">傍晚暮色（夕陽紫霞）</option>
+          <option value="night">深夜星空（冷月星光）</option>
+        </select>
+        <div class="field-hint">預設隨時間自動切換晨／日／暮／深夜天色與 3D 補光，也可以在這裡直接預覽或固定喜歡的氛圍。</div>
+      </div>
+
+      <div class="field">
         <label for="cfg-voice">語音聲線與朗讀手感</label>
         <select id="cfg-voice" class="voice-select">
           <option value="">系統預設台灣中文</option>
@@ -1529,6 +1578,7 @@
     const STORAGE_AVATAR_LIFF_KEY = 'BOBO_AVATAR_LIFF_ID_V1';
     const STORAGE_VRM_URL_KEY = 'BOBO_AVATAR_VRM_URL_V1';
     const STORAGE_VOICE_PREF_KEY = 'BOBO_AVATAR_VOICE_V1';
+    const STORAGE_THEME_PREF_KEY = 'BOBO_AVATAR_THEME_V1';
 
     let botApiUrl = '';
     let liffId = '';
@@ -1539,6 +1589,7 @@
     let callIdleRetries = 0;
     let callRestartTimer = null;
     let voicePrefs = { voiceURI: '', rate: 1.05, pitch: 1.08 };
+    let themeModePref = localStorage.getItem(STORAGE_THEME_PREF_KEY) || 'auto';
 
     let currentMood = 'calm';
     let moodHoldUntil = 0;
@@ -1582,6 +1633,7 @@
     const portraitStage = document.getElementById('portrait-stage');
     const portraitCard = document.getElementById('portrait-card');
     const ambientOrb = document.getElementById('ambient-orb');
+    const ambientOrb2 = document.getElementById('ambient-orb-2');
     const imgBlink = document.getElementById('img-blink');
     const imgSpeak = document.getElementById('img-speak');
     const imgHappy = document.getElementById('img-happy');
@@ -1626,51 +1678,80 @@
     avatarCanvas.addEventListener('click', triggerTapReaction);
     portraitStage.addEventListener('click', triggerTapReaction);
 
-    // 依台灣時間計算日夜動態舞台光影設定
-    function getTimeLightingPreset() {
+    // 依台灣時間（或手動預覽選項）計算日夜動態舞台光影設定
+    function getAutoTimeKey() {
       const h = new Date().getHours();
-      if (h >= 6 && h < 12) {
+      if (h >= 5 && h < 12) return 'morning';
+      if (h >= 12 && h < 18) return 'day';
+      if (h >= 18 && h < 23) return 'evening';
+      return 'night';
+    }
+
+    function getTimeLightingPreset() {
+      const key = (themeModePref && themeModePref !== 'auto') ? themeModePref : getAutoTimeKey();
+      if (key === 'morning') {
         return {
+          key,
+          label: '清晨微光',
           cls: 'theme-morning',
-          orbColor: 'rgba(251, 211, 141, 0.22)',
-          hemiSky: 0xfff8eb, hemiGround: 0x2c425c, hemiInt: 0.98,
-          keyColor: 0xfff3de, keyInt: 1.24,
-          fillColor: 0xbae6fd, fillInt: 0.48,
-          rimColor: 0xfde68a, rimInt: 0.85,
+          orbColor: 'rgba(253, 214, 138, 0.42)',
+          orb2Color: 'rgba(125, 211, 252, 0.24)',
+          hemiSky: 0xfff8eb, hemiGround: 0x324b69, hemiInt: 1.04,
+          keyColor: 0xfff0d4, keyInt: 1.28,
+          fillColor: 0xbae6fd, fillInt: 0.50,
+          rimColor: 0xfde68a, rimInt: 0.94,
+          exposure: 1.08,
+        };
+      }
+      if (key === 'day') {
+        return {
+          key,
+          label: '日間晴空',
+          cls: 'theme-day',
+          orbColor: 'rgba(147, 224, 255, 0.40)',
+          orb2Color: 'rgba(56, 189, 248, 0.22)',
+          hemiSky: 0xf5f9ff, hemiGround: 0x294360, hemiInt: 0.98,
+          keyColor: 0xffffff, keyInt: 1.22,
+          fillColor: 0xdbeafe, fillInt: 0.46,
+          rimColor: 0x7dd3fc, rimInt: 0.90,
           exposure: 1.06,
         };
       }
-      if (h >= 12 && h < 18) {
+      if (key === 'evening') {
         return {
-          cls: 'theme-day',
-          orbColor: 'rgba(125, 211, 252, 0.18)',
-          hemiSky: 0xf3f7ff, hemiGround: 0x26384d, hemiInt: 0.94,
-          keyColor: 0xfffaf2, keyInt: 1.18,
-          fillColor: 0xdbeafe, fillInt: 0.44,
-          rimColor: 0x7dd3fc, rimInt: 0.82,
-          exposure: 1.04,
-        };
-      }
-      if (h >= 18 && h < 23) {
-        return {
+          key,
+          label: '傍晚暮色',
           cls: 'theme-evening',
-          orbColor: 'rgba(244, 174, 134, 0.16)',
-          hemiSky: 0xe8e5ff, hemiGround: 0x222c42, hemiInt: 0.86,
-          keyColor: 0xffecd6, keyInt: 1.1,
-          fillColor: 0xc7d2fe, fillInt: 0.38,
-          rimColor: 0x7dd3fc, rimInt: 0.88,
-          exposure: 1.0,
+          orbColor: 'rgba(251, 146, 110, 0.38)',
+          orb2Color: 'rgba(167, 139, 250, 0.24)',
+          hemiSky: 0xf3e4ff, hemiGround: 0x2c2444, hemiInt: 0.88,
+          keyColor: 0xffdfc2, keyInt: 1.16,
+          fillColor: 0xd8b4fe, fillInt: 0.42,
+          rimColor: 0xfca5a5, rimInt: 0.94,
+          exposure: 1.02,
         };
       }
       return {
+        key: 'night',
+        label: '深夜星空',
         cls: 'theme-night',
-        orbColor: 'rgba(125, 211, 252, 0.13)',
-        hemiSky: 0xd8e4f5, hemiGround: 0x162030, hemiInt: 0.72,
-        keyColor: 0xffe8cc, keyInt: 0.96,
-        fillColor: 0x93c5fd, fillInt: 0.32,
-        rimColor: 0x60a5fa, rimInt: 0.9,
+        orbColor: 'rgba(96, 165, 250, 0.30)',
+        orb2Color: 'rgba(129, 140, 248, 0.20)',
+        hemiSky: 0xcbdcf5, hemiGround: 0x131d32, hemiInt: 0.68,
+        keyColor: 0xffe8cc, keyInt: 0.98,
+        fillColor: 0x93c5fd, fillInt: 0.36,
+        rimColor: 0x60a5fa, rimInt: 1.02,
         exposure: 0.95,
       };
+    }
+
+    function syncThemeSelectUI() {
+      const sel = document.getElementById('cfg-theme');
+      if (!sel) return;
+      const autoMap = { morning: '清晨微光', day: '日間晴空', evening: '傍晚暮色', night: '深夜星空' };
+      const autoOpt = sel.querySelector('option[value="auto"]');
+      if (autoOpt) autoOpt.textContent = `自動依台灣時間切換（目前：${autoMap[getAutoTimeKey()]}）`;
+      sel.value = ['auto', 'morning', 'day', 'evening', 'night'].includes(themeModePref) ? themeModePref : 'auto';
     }
 
     function applyTimeOfDayTheme(engine) {
@@ -1678,6 +1759,8 @@
       appShell.classList.remove('theme-morning', 'theme-day', 'theme-evening', 'theme-night');
       appShell.classList.add(p.cls);
       ambientOrb.style.background = p.orbColor;
+      if (ambientOrb2) ambientOrb2.style.background = p.orb2Color;
+      syncThemeSelectUI();
       if (engine && engine.lights) {
         engine.lights.hemi.color.setHex(p.hemiSky);
         engine.lights.hemi.groundColor.setHex(p.hemiGround);
@@ -1692,6 +1775,9 @@
       }
     }
     applyTimeOfDayTheme(null);
+    setInterval(() => {
+      if (themeModePref === 'auto') applyTimeOfDayTheme(vrmEngine);
+    }, 5 * 60 * 1000);
 
     // 依照回覆文字建立多母音（aa / ih / ou / ee / oh）與標點停頓節奏
     function buildLipSyncScript(text) {
@@ -2563,7 +2649,8 @@
       window.speechSynthesis.onvoiceschanged = populateVoiceSelect;
     }
 
-    function stopSpeakingAnimation() {
+    function stopSpeakingAnimation(skipCallRestart = false) {
+      const wasSpeaking = isSpeaking;
       clearTimeout(speakFallbackTimer);
       speakFallbackTimer = null;
       isSpeaking = false;
@@ -2572,15 +2659,15 @@
         setStageStatus(callMode ? '通話模式・準備聆聽...' : '隨時可以跟我說話');
       }
       syncStatusIndicators();
-      // 免手持通話模式：Nova 講完後自動再開麥聆聽下一句
-      if (callMode && !isThinking && !isListening && recognition) {
+      // 免手持通話模式：Nova 講完後等待 iOS 音訊釋放，自動建立新實例再開麥聆聽下一句
+      if (!skipCallRestart && wasSpeaking && callMode && !isThinking && !isListening && SpeechRecognition) {
         clearTimeout(callRestartTimer);
         callRestartTimer = setTimeout(() => {
           if (callMode && !isThinking && !isSpeaking && !isListening) {
             callIdleRetries = 0;
-            startRecognitionSafe();
+            startRecognitionSafe(false);
           }
-        }, 450);
+        }, 720);
       }
     }
 
@@ -2643,19 +2730,201 @@
 
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
     let recognition = null;
+    let recognitionSeq = 0;
+    let recognitionWatchdog = null;
+    let latestInterimTranscript = '';
     let gotSpeechResultInTurn = false;
     const micBtn = document.getElementById('mic-btn');
     const callModeBtn = document.getElementById('call-mode-btn');
     const callModeLabel = document.getElementById('call-mode-label');
 
-    function startRecognitionSafe() {
-      if (!recognition || isListening) return false;
+    function teardownRecognition(shouldAbort = true) {
+      clearTimeout(recognitionWatchdog);
+      recognitionWatchdog = null;
+      if (recognition) {
+        const old = recognition;
+        recognition = null;
+        old.onstart = null;
+        old.onend = null;
+        old.onresult = null;
+        old.onerror = null;
+        old.onspeechend = null;
+        try {
+          if (shouldAbort) old.abort();
+          else old.stop();
+        } catch (_) {}
+      }
+      isListening = false;
+      micBtn.classList.remove('is-listening');
+      syncStatusIndicators();
+    }
+
+    function commitVoiceTranscript(text) {
+      const clean = String(text || '').trim();
+      if (!clean || gotSpeechResultInTurn) return false;
+      gotSpeechResultInTurn = true;
+      latestInterimTranscript = '';
+      callIdleRetries = 0;
+      recognitionSeq++;
+      teardownRecognition(false);
+      document.getElementById('msg-input').value = clean;
+      sendMessage();
+      return true;
+    }
+
+    // 每次收音皆建立全新 SpeechRecognition 實例，徹底解決 iOS Safari / LINE WebView 只能收一次音的限制
+    function startRecognitionSafe(fromUserGesture = false) {
+      if (!SpeechRecognition) return false;
+      clearTimeout(callRestartTimer);
+      callRestartTimer = null;
+
+      // 先完全清理舊實例，避免殘留事件污染新一輪收音
+      recognitionSeq++;
+      teardownRecognition(true);
+
+      // 若正在朗讀才主動中止，避免無謂觸發 iOS 音訊 session 重置
+      if (isSpeaking) {
+        if ('speechSynthesis' in window) {
+          try { window.speechSynthesis.cancel(); } catch (_) {}
+        }
+        stopSpeakingAnimation(true);
+      }
+
+      const mySeq = ++recognitionSeq;
+      gotSpeechResultInTurn = false;
+      latestInterimTranscript = '';
+
+      let rec;
       try {
-        gotSpeechResultInTurn = false;
-        if ('speechSynthesis' in window) window.speechSynthesis.cancel();
-        recognition.start();
+        rec = new SpeechRecognition();
+      } catch (_) {
+        return false;
+      }
+      rec.lang = 'zh-TW';
+      rec.continuous = false;
+      rec.interimResults = true;
+      rec.maxAlternatives = 1;
+      recognition = rec;
+
+      rec.onstart = () => {
+        if (mySeq !== recognitionSeq) return;
+        clearTimeout(recognitionWatchdog);
+        recognitionWatchdog = null;
+        isListening = true;
+        micBtn.classList.add('is-listening');
+        setStageStatus(callMode ? '通話中・正在聆聽...' : '正在聆聽你的語音...');
+        syncStatusIndicators();
+      };
+
+      rec.onresult = (e) => {
+        if (mySeq !== recognitionSeq || gotSpeechResultInTurn) return;
+        let combined = '';
+        let hasFinal = false;
+        if (e && e.results) {
+          for (let i = 0; i < e.results.length; i++) {
+            const r = e.results[i];
+            if (r && r[0] && r[0].transcript) {
+              combined += r[0].transcript;
+            }
+            if (r && r.isFinal) hasFinal = true;
+          }
+        }
+        const trimmed = combined.trim();
+        if (!trimmed) return;
+        latestInterimTranscript = trimmed;
+        setStageStatus(`聽到：${trimmed.slice(0, 18)}${trimmed.length > 18 ? '…' : ''}`);
+        if (hasFinal) {
+          commitVoiceTranscript(trimmed);
+        }
+      };
+
+      rec.onend = () => {
+        if (mySeq !== recognitionSeq) return;
+        clearTimeout(recognitionWatchdog);
+        recognitionWatchdog = null;
+        if (recognition === rec) recognition = null;
+        isListening = false;
+        micBtn.classList.remove('is-listening');
+        syncStatusIndicators();
+
+        // iOS WebKit 常在尚未吐出 isFinal 就先結束收音，直接補送最新辨識文字
+        if (!gotSpeechResultInTurn && latestInterimTranscript) {
+          commitVoiceTranscript(latestInterimTranscript);
+          return;
+        }
+
+        if (!isThinking && !isSpeaking) {
+          setStageStatus(callMode ? '通話待機・點麥克風可繼續說' : '隨時可以跟我說話');
+        }
+
+        // 若處於通話模式且剛才沒偵測到語音（自然停頓），自動重聽最多 2 次
+        if (callMode && !gotSpeechResultInTurn && !isThinking && !isSpeaking) {
+          if (callIdleRetries < 2) {
+            callIdleRetries++;
+            clearTimeout(callRestartTimer);
+            callRestartTimer = setTimeout(() => {
+              if (callMode && !isThinking && !isSpeaking && !isListening) {
+                startRecognitionSafe(false);
+              }
+            }, 800);
+          } else {
+            showToast('通話待機中，點麥克風即可繼續說話');
+          }
+        }
+      };
+
+      rec.onerror = (ev) => {
+        if (mySeq !== recognitionSeq) return;
+        const errCode = ev && ev.error ? ev.error : '';
+        clearTimeout(recognitionWatchdog);
+        recognitionWatchdog = null;
+        if (recognition === rec) recognition = null;
+        isListening = false;
+        micBtn.classList.remove('is-listening');
+        syncStatusIndicators();
+
+        if (errCode === 'not-allowed' || errCode === 'service-not-allowed') {
+          if (callMode && !fromUserGesture) {
+            // iOS WebView 限制非點擊手勢自動開麥時，保留通話模式並提示輕點一下即可續說
+            setStageStatus('通話中・點麥克風說下一句');
+            showToast('點一下麥克風繼續通話');
+          } else {
+            if (callMode) setCallMode(false);
+            showToast('未允許麥克風權限，請於瀏覽器開啟');
+          }
+        } else if (errCode === 'no-speech') {
+          if (!callMode) showToast('沒有偵測到語音，請再試一次');
+        } else if (errCode === 'aborted') {
+          // 主動停止或切換語音，不干擾畫面
+        } else if (callMode) {
+          setStageStatus('通話中・點麥克風說下一句');
+        } else {
+          showToast('語音辨識未成功，請再點一次麥克風或直接打字');
+        }
+      };
+
+      try {
+        isListening = true;
+        micBtn.classList.add('is-listening');
+        setStageStatus(callMode ? '通話中・啟動麥克風...' : '啟動麥克風中...');
+        syncStatusIndicators();
+        rec.start();
+        recognitionWatchdog = setTimeout(() => {
+          if (mySeq === recognitionSeq && recognition === rec && !latestInterimTranscript) {
+            // 若 iOS 音訊卡住未觸發 onstart，自動釋放避免麥克風按鈕卡死
+            teardownRecognition(true);
+            setStageStatus(callMode ? '通話中・點麥克風說下一句' : '隨時可以跟我說話');
+            if (!fromUserGesture && callMode) {
+              showToast('點一下麥克風繼續下一句');
+            }
+          }
+        }, 3200);
         return true;
       } catch (_) {
+        teardownRecognition(true);
+        if (callMode && !fromUserGesture) {
+          setStageStatus('通話中・點麥克風說下一句');
+        }
         return false;
       }
     }
@@ -2668,7 +2937,7 @@
       callModeLabel.textContent = callMode ? '通話中' : '通話';
 
       if (callMode) {
-        if (!recognition) {
+        if (!SpeechRecognition) {
           callMode = false;
           callModeBtn.classList.remove('is-call-active');
           callModeLabel.textContent = '通話';
@@ -2681,84 +2950,37 @@
           document.getElementById('icon-vol-off').hidden = true;
           document.getElementById('voice-toggle').classList.remove('is-muted');
         }
-        showToast('已開啟免手持通話模式，直接開口說話即可');
-        if (!isThinking && !isSpeaking) startRecognitionSafe();
+        showToast('已開啟通話模式，直接開口說話即可');
+        if (!isThinking && !isSpeaking) startRecognitionSafe(true);
       } else {
-        if (isListening && recognition) {
-          try { recognition.stop(); } catch (_) {}
-        }
+        recognitionSeq++;
+        teardownRecognition(true);
         if (!isThinking && !isSpeaking) setStageStatus('隨時可以跟我說話');
         showToast('已關閉通話模式');
       }
     }
 
-    if (SpeechRecognition) {
-      recognition = new SpeechRecognition();
-      recognition.lang = 'zh-TW';
-      recognition.interimResults = false;
-      recognition.maxAlternatives = 1;
-      recognition.onstart = () => {
-        isListening = true;
-        micBtn.classList.add('is-listening');
-        setStageStatus(callMode ? '通話中・正在聆聽...' : '正在聆聽你的語音...');
-        syncStatusIndicators();
-      };
-      recognition.onend = () => {
-        isListening = false;
-        micBtn.classList.remove('is-listening');
-        if (!isThinking && !isSpeaking) {
-          setStageStatus(callMode ? '通話待機中' : '隨時可以跟我說話');
-        }
-        syncStatusIndicators();
-        // 若處於通話模式且剛才沒偵測到語音（自然停頓），自動重聽最多 2 次
-        if (callMode && !gotSpeechResultInTurn && !isThinking && !isSpeaking) {
-          if (callIdleRetries < 2) {
-            callIdleRetries++;
-            clearTimeout(callRestartTimer);
-            callRestartTimer = setTimeout(() => {
-              if (callMode && !isThinking && !isSpeaking && !isListening) {
-                startRecognitionSafe();
-              }
-            }, 650);
-          } else {
-            showToast('通話待機中，點麥克風即可繼續說話');
-          }
-        }
-      };
-      recognition.onresult = (e) => {
-        const spoken = e.results && e.results[0] && e.results[0][0] ? e.results[0][0].transcript : '';
-        if (spoken.trim()) {
-          gotSpeechResultInTurn = true;
-          callIdleRetries = 0;
-          document.getElementById('msg-input').value = spoken.trim();
-          sendMessage();
-        }
-      };
-      recognition.onerror = (ev) => {
-        isListening = false;
-        micBtn.classList.remove('is-listening');
-        syncStatusIndicators();
-        if (ev && (ev.error === 'not-allowed' || ev.error === 'service-not-allowed')) {
-          if (callMode) setCallMode(false);
-          showToast('未允許麥克風權限，請於瀏覽器開啟');
-        } else if (!callMode) {
-          showToast('語音辨識未成功，可直接打字');
-        }
-      };
-    }
-
     callModeBtn.addEventListener('click', () => setCallMode(!callMode));
 
     micBtn.addEventListener('click', () => {
-      if (!recognition) {
+      if (!SpeechRecognition) {
         showToast('此瀏覽器不支援語音輸入，請直接打字');
         return;
       }
       if (isListening) {
-        recognition.stop();
+        // 若已收聽到半句，主動送出；否則乾淨停止
+        if (latestInterimTranscript && !gotSpeechResultInTurn) {
+          commitVoiceTranscript(latestInterimTranscript);
+        } else {
+          recognitionSeq++;
+          teardownRecognition(true);
+          if (!isThinking && !isSpeaking) {
+            setStageStatus(callMode ? '通話待機・點麥克風可繼續說' : '隨時可以跟我說話');
+          }
+        }
       } else {
         callIdleRetries = 0;
-        if (!startRecognitionSafe()) showToast('無法開啟麥克風權限');
+        if (!startRecognitionSafe(true)) showToast('無法開啟麥克風，請再試一次');
       }
     });
 
@@ -3702,6 +3924,14 @@
         isThinking = false;
         syncStatusIndicators();
         document.getElementById('send-btn').disabled = false;
+        if (callMode && !isSpeaking && !isListening && SpeechRecognition) {
+          clearTimeout(callRestartTimer);
+          callRestartTimer = setTimeout(() => {
+            if (callMode && !isThinking && !isSpeaking && !isListening) {
+              startRecognitionSafe(false);
+            }
+          }, 850);
+        }
       }
     }
 
@@ -3965,6 +4195,15 @@
           runInstantEncourage();
         }
       });
+    });
+
+    // 舞台光影背景切換（支援自動依台灣時間或手動即時預覽四時段氛圍）
+    document.getElementById('cfg-theme').addEventListener('change', (e) => {
+      themeModePref = e.target.value || 'auto';
+      localStorage.setItem(STORAGE_THEME_PREF_KEY, themeModePref);
+      applyTimeOfDayTheme(vrmEngine);
+      const p = getTimeLightingPreset();
+      showToast(themeModePref === 'auto' ? `已恢復自動光影（目前：${p.label}）` : `已切換舞台光影：${p.label}`);
     });
 
     // 語音聲線／語速／音調控制
