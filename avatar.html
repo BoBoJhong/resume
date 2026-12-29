@@ -464,6 +464,15 @@
       -webkit-backdrop-filter: blur(12px);
     }
 
+    .messages-wrap {
+      position: relative;
+      flex: 1 1 auto;
+      min-height: 0;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+    }
+
     /* 懸浮玻璃對話流（position:relative 讓長訊息開頭捲動定位精準；移除易破圖的 mask-image 與 contain） */
     .messages {
       position: relative;
@@ -519,8 +528,8 @@
     }
     .jump-bottom-btn {
       position: absolute;
-      right: 16px;
-      bottom: calc(114px + env(safe-area-inset-bottom));
+      right: 14px;
+      bottom: 8px;
       z-index: 18;
       display: inline-flex;
       align-items: center;
@@ -1440,11 +1449,13 @@
         </button>
       </div>
 
-      <div class="messages" id="messages"></div>
-      <button type="button" class="jump-bottom-btn" id="jump-bottom-btn" hidden aria-label="捲回最新對話">
-        <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
-        <span>回最新</span>
-      </button>
+      <div class="messages-wrap">
+        <div class="messages" id="messages"></div>
+        <button type="button" class="jump-bottom-btn" id="jump-bottom-btn" hidden aria-label="捲回最新對話">
+          <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+          <span>回最新</span>
+        </button>
+      </div>
 
       <!-- 快記待辦內嵌托盤（不經 Gemini，直打 todo_add 秒記） -->
       <div class="tray-panel" id="quick-add-tray" hidden>
@@ -1678,6 +1689,7 @@
     let liffId = '';
     let liffAccessToken = '';
     let isConnected = false;
+    let isBooting = false;
     let voiceEnabled = true;
     let callMode = false;
     let isTranscribing = false;
@@ -4504,6 +4516,17 @@
       }
 
       if (!isConnected) {
+        if (isBooting) {
+          showToast('連線驗證中，請稍候 1 秒再送出');
+          if (pendingVoiceBubbleRow && pendingVoiceBubbleRow.parentNode) {
+            pendingVoiceBubbleRow.parentNode.removeChild(pendingVoiceBubbleRow);
+          }
+          if (typeof overrideText !== 'string' && rawText) {
+            input.value = rawText;
+            autoResizeMsgInput();
+          }
+          return;
+        }
         currentMood = 'happy';
         const demoReply = attachedImg
           ? '收到圖片囉！目前是預覽模式，從 LINE 開啟後我就能直接幫你看圖翻譯、整理重點或轉待辦！'
@@ -4702,6 +4725,7 @@
 
       // 0ms 秒開：先載入本地快取，再於背景同步最新 LINE / GAS 狀態，免乾等白畫面
       const cachedInit = hydrateAvatarLocalCache();
+      isBooting = true;
       setStageStatus(cachedInit ? '同步最新狀態中...' : '驗證 LINE 身分中...');
       try {
         await withTimeout(liff.init({ liffId }), 12000, 'LINE 初始化');
@@ -4712,6 +4736,7 @@
         liffAccessToken = liff.getAccessToken() || '';
         const initRes = await callApi('avatar_init', null, 18000);
         isConnected = true;
+        isBooting = false;
 
         const name = initRes.assistantName || 'Nova';
         document.getElementById('assistant-name').textContent = name;
@@ -4753,6 +4778,7 @@
         setStageStatus('隨時可以跟我說話');
       } catch (err) {
         isConnected = false;
+        isBooting = false;
         let msg = err && err.message ? err.message : String(err);
         if (err && err.detectedUserId) msg += `\n偵測到的 LIFF userId：${err.detectedUserId}`;
         setStageStatus('連線失敗');

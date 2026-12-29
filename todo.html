@@ -2150,28 +2150,7 @@
       if (!a || !l) { showToast('請填寫完整網址與 LIFF ID'); return; }
       localStorage.setItem(STORAGE_API_KEY, a);
       localStorage.setItem(STORAGE_TODO_LIFF_KEY, l);
-      // iOS LINE WKWebView 視窗防偏移鎖定（編輯待辦備註／筆記反覆升降鍵盤時保持版面穩固）
-    function syncTodoViewport() {
-      const vv = window.visualViewport;
-      const h = Math.round((vv && vv.height) || window.innerHeight || 780);
-      document.documentElement.style.setProperty('--app-h', `${h}px`);
-      if (window.scrollY !== 0 || window.scrollX !== 0) {
-        window.scrollTo(0, 0);
-      }
-    }
-    syncTodoViewport();
-    if (window.visualViewport) {
-      window.visualViewport.addEventListener('resize', syncTodoViewport);
-      window.visualViewport.addEventListener('scroll', () => {
-        if (window.scrollY !== 0) window.scrollTo(0, 0);
-      });
-    }
-    document.addEventListener('focusout', () => {
-      setTimeout(syncTodoViewport, 80);
-      setTimeout(syncTodoViewport, 280);
-    });
-
-    boot();
+      boot();
     });
 
     const dockRemindInput = document.getElementById('remind-input');
