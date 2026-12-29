@@ -464,8 +464,9 @@
       -webkit-backdrop-filter: blur(12px);
     }
 
-    /* 懸浮玻璃對話流（移除易在 iOS WebKit 與 WebGL/錄音同時觸發破圖隱形的 mask-image 與 contain 合成層） */
+    /* 懸浮玻璃對話流（position:relative 讓長訊息開頭捲動定位精準；移除易破圖的 mask-image 與 contain） */
     .messages {
+      position: relative;
       flex: 1 1 auto;
       min-height: 0;
       min-width: 0;
@@ -484,7 +485,8 @@
     .bubble-row {
       display: flex;
       flex-direction: column;
-      max-width: 85%;
+      flex-shrink: 0;
+      max-width: 88%;
       min-width: 0;
       animation: msgIn 0.22s ease-out;
     }
@@ -496,6 +498,7 @@
     .bubble-row.is-assistant { align-self: flex-start; align-items: flex-start; }
 
     .bubble {
+      flex-shrink: 0;
       max-width: 100%;
       padding: 10px 14px;
       border-radius: 18px;
@@ -3548,22 +3551,39 @@
       setTimeout(syncViewportLayout, 280);
     });
 
-    function scrollMessagesToBottom() {
+    let lastAddedMessageRow = null;
+
+    function scrollForNewMessage(row, role) {
       const list = document.getElementById('messages');
       if (!list) return;
       requestAnimationFrame(() => {
-        list.scrollTop = list.scrollHeight;
+        // 長回覆高度超過可視對話區時，對齊該則訊息「開頭」而非硬捲到底部，確保前端內容不被截掉
+        if (role === 'assistant' && row && row.offsetHeight > list.clientHeight - 16) {
+          list.scrollTop = Math.max(0, row.offsetTop - 8);
+        } else {
+          list.scrollTop = list.scrollHeight;
+        }
       });
     }
 
-    // 強制 iOS WebKit 重繪對話層與 3D 畫布，避免突然中斷語音後畫面殘留或對話空白
+    // 強制 iOS WebKit 重繪對話層與 3D 畫布，並維持長訊息開頭位置不被硬捲到底蓋掉
     function forceMessagesRepaint() {
       const list = document.getElementById('messages');
       if (list) {
+        const prevTop = list.scrollTop;
         list.style.transform = 'translateZ(0)';
         void list.offsetHeight;
         list.style.transform = '';
-        list.scrollTop = list.scrollHeight;
+        if (
+          lastAddedMessageRow &&
+          lastAddedMessageRow.parentNode === list &&
+          lastAddedMessageRow.classList.contains('is-assistant') &&
+          lastAddedMessageRow.offsetHeight > list.clientHeight - 16
+        ) {
+          list.scrollTop = Math.max(0, lastAddedMessageRow.offsetTop - 8);
+        } else {
+          list.scrollTop = prevTop;
+        }
       }
       if (vrmEngine && vrmEngine.vrm && activeVrmMode) {
         try {
@@ -3717,11 +3737,12 @@
       }
 
       list.appendChild(row);
+      lastAddedMessageRow = row;
       // 對話久了自動保留最新 45 則 DOM 節點，維持流暢並防止長時間對話後捲動跑位
       while (list.children.length > 45) {
         list.removeChild(list.firstElementChild);
       }
-      scrollMessagesToBottom();
+      scrollForNewMessage(row, role);
       return row;
     }
 
