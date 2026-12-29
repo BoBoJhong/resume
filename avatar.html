@@ -50,7 +50,7 @@
       -webkit-font-smoothing: antialiased;
     }
 
-    /* 全螢幕沉浸式動態舞台（鎖定 visualViewport 高度防止 iOS 鍵盤反覆升降導致介面跑位） */
+    /* 全螢幕沉浸式動態舞台（統一 Apple 深色藍鈦質感，依時段細緻調整光色與色溫，保留深夜星空） */
     .app-shell {
       position: relative;
       width: 100%;
@@ -60,24 +60,24 @@
       overflow: hidden;
       overscroll-behavior: none;
       background:
-        radial-gradient(ellipse 96% 58% at 50% 24%, rgba(125, 211, 252, 0.38) 0%, rgba(45, 96, 152, 0.28) 48%, transparent 100%),
-        linear-gradient(180deg, #1F5488 0%, #3373AD 38%, #203F62 72%, #111D2D 100%);
+        radial-gradient(ellipse 90% 52% at 50% 24%, rgba(147, 210, 250, 0.22) 0%, rgba(36, 62, 92, 0.22) 50%, transparent 100%),
+        linear-gradient(180deg, #142234 0%, #1D3148 40%, #132030 74%, #0B131E 100%);
       transition: background 0.85s ease;
     }
     .app-shell.theme-morning {
       background:
-        radial-gradient(ellipse 95% 58% at 50% 34%, rgba(253, 211, 138, 0.42) 0%, rgba(244, 174, 130, 0.22) 44%, transparent 100%),
-        linear-gradient(180deg, #2E5885 0%, #4C7BA6 38%, #5D6B7E 70%, #172334 100%);
+        radial-gradient(ellipse 92% 54% at 50% 24%, rgba(226, 238, 250, 0.22) 0%, rgba(178, 198, 218, 0.14) 48%, transparent 100%),
+        linear-gradient(180deg, #172434 0%, #213247 40%, #162230 74%, #0C131D 100%);
     }
     .app-shell.theme-day {
       background:
-        radial-gradient(ellipse 96% 58% at 50% 24%, rgba(147, 224, 255, 0.40) 0%, rgba(56, 128, 196, 0.26) 48%, transparent 100%),
-        linear-gradient(180deg, #1F5488 0%, #3373AD 38%, #203F62 72%, #111D2D 100%);
+        radial-gradient(ellipse 90% 52% at 50% 24%, rgba(147, 210, 250, 0.22) 0%, rgba(36, 62, 92, 0.22) 50%, transparent 100%),
+        linear-gradient(180deg, #142234 0%, #1D3148 40%, #132030 74%, #0B131E 100%);
     }
     .app-shell.theme-evening {
       background:
-        radial-gradient(ellipse 96% 58% at 50% 36%, rgba(251, 146, 110, 0.40) 0%, rgba(154, 86, 132, 0.28) 48%, transparent 100%),
-        linear-gradient(180deg, #2C2252 0%, #4E3361 38%, #683C52 68%, #141524 100%);
+        radial-gradient(ellipse 90% 54% at 50% 28%, rgba(154, 168, 218, 0.22) 0%, rgba(196, 146, 142, 0.12) 48%, transparent 100%),
+        linear-gradient(180deg, #121829 0%, #1B2238 40%, #151A2B 74%, #0A0E18 100%);
     }
     .app-shell.theme-night {
       background:
@@ -1792,13 +1792,13 @@
           key,
           label: '清晨微光',
           cls: 'theme-morning',
-          orbColor: 'rgba(253, 214, 138, 0.42)',
-          orb2Color: 'rgba(125, 211, 252, 0.24)',
-          hemiSky: 0xfff8eb, hemiGround: 0x324b69, hemiInt: 1.04,
-          keyColor: 0xfff0d4, keyInt: 1.28,
-          fillColor: 0xbae6fd, fillInt: 0.50,
-          rimColor: 0xfde68a, rimInt: 0.94,
-          exposure: 1.08,
+          orbColor: 'rgba(226, 238, 250, 0.20)',
+          orb2Color: 'rgba(245, 224, 198, 0.12)',
+          hemiSky: 0xf6f9ff, hemiGround: 0x263547, hemiInt: 0.96,
+          keyColor: 0xfff8ee, keyInt: 1.20,
+          fillColor: 0xdbeafe, fillInt: 0.44,
+          rimColor: 0xe2e8f0, rimInt: 0.86,
+          exposure: 1.04,
         };
       }
       if (key === 'day') {
@@ -1806,13 +1806,13 @@
           key,
           label: '日間晴空',
           cls: 'theme-day',
-          orbColor: 'rgba(147, 224, 255, 0.40)',
-          orb2Color: 'rgba(56, 189, 248, 0.22)',
-          hemiSky: 0xf5f9ff, hemiGround: 0x294360, hemiInt: 0.98,
-          keyColor: 0xffffff, keyInt: 1.22,
-          fillColor: 0xdbeafe, fillInt: 0.46,
-          rimColor: 0x7dd3fc, rimInt: 0.90,
-          exposure: 1.06,
+          orbColor: 'rgba(147, 210, 250, 0.20)',
+          orb2Color: 'rgba(96, 165, 250, 0.12)',
+          hemiSky: 0xf3f7ff, hemiGround: 0x223449, hemiInt: 0.92,
+          keyColor: 0xfffaf2, keyInt: 1.18,
+          fillColor: 0xdbeafe, fillInt: 0.42,
+          rimColor: 0x7dd3fc, rimInt: 0.85,
+          exposure: 1.02,
         };
       }
       if (key === 'evening') {
@@ -1820,13 +1820,13 @@
           key,
           label: '傍晚暮色',
           cls: 'theme-evening',
-          orbColor: 'rgba(251, 146, 110, 0.38)',
-          orb2Color: 'rgba(167, 139, 250, 0.24)',
-          hemiSky: 0xf3e4ff, hemiGround: 0x2c2444, hemiInt: 0.88,
-          keyColor: 0xffdfc2, keyInt: 1.16,
-          fillColor: 0xd8b4fe, fillInt: 0.42,
-          rimColor: 0xfca5a5, rimInt: 0.94,
-          exposure: 1.02,
+          orbColor: 'rgba(165, 180, 232, 0.18)',
+          orb2Color: 'rgba(214, 158, 152, 0.13)',
+          hemiSky: 0xe8ecff, hemiGround: 0x1e2438, hemiInt: 0.84,
+          keyColor: 0xffeedd, keyInt: 1.10,
+          fillColor: 0xc7d2fe, fillInt: 0.38,
+          rimColor: 0x93c5fd, rimInt: 0.90,
+          exposure: 0.98,
         };
       }
       return {
