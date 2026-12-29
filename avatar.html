@@ -464,7 +464,7 @@
       -webkit-backdrop-filter: blur(12px);
     }
 
-    /* 懸浮玻璃對話流（頂部平滑淡出，鎖定內部滾動避免 iOS 橡皮筋拖移整頁） */
+    /* 懸浮玻璃對話流（移除易在 iOS WebKit 與 WebGL/錄音同時觸發破圖隱形的 mask-image 與 contain 合成層） */
     .messages {
       flex: 1 1 auto;
       min-height: 0;
@@ -473,14 +473,11 @@
       overflow-x: hidden;
       overscroll-behavior-y: contain;
       -webkit-overflow-scrolling: touch;
-      contain: layout style;
-      padding: 18px 16px 8px;
+      padding: 12px 16px 8px;
       display: flex;
       flex-direction: column;
       gap: 9px;
       scrollbar-width: none;
-      -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 18%, #000 100%);
-      mask-image: linear-gradient(180deg, transparent 0%, #000 18%, #000 100%);
     }
     .messages::-webkit-scrollbar { display: none; }
 
@@ -531,16 +528,14 @@
       max-width: 100%;
       padding: 5px 11px;
       border-radius: 12px;
-      background: rgba(74, 222, 128, 0.15);
-      border: 1px solid rgba(74, 222, 128, 0.4);
+      background: rgba(16, 42, 34, 0.86);
+      border: 1px solid rgba(74, 222, 128, 0.42);
       color: #BBF7D0;
       font-size: 11.5px;
       font-weight: 700;
       line-height: 1.38;
       white-space: normal;
       word-break: break-word;
-      backdrop-filter: blur(8px);
-      -webkit-backdrop-filter: blur(8px);
     }
     .memory-chip {
       margin-top: 6px;
@@ -550,16 +545,14 @@
       max-width: 100%;
       padding: 5px 11px;
       border-radius: 12px;
-      background: rgba(125, 211, 252, 0.14);
-      border: 1px solid rgba(125, 211, 252, 0.38);
+      background: rgba(16, 33, 52, 0.86);
+      border: 1px solid rgba(125, 211, 252, 0.4);
       color: #BAE6FD;
       font-size: 11.5px;
       font-weight: 700;
       line-height: 1.38;
       white-space: normal;
       word-break: break-word;
-      backdrop-filter: blur(8px);
-      -webkit-backdrop-filter: blur(8px);
     }
     .note-chip {
       margin-top: 6px;
@@ -569,16 +562,14 @@
       max-width: 100%;
       padding: 5px 11px;
       border-radius: 12px;
-      background: rgba(251, 191, 36, 0.15);
-      border: 1px solid rgba(251, 191, 36, 0.42);
+      background: rgba(46, 36, 16, 0.86);
+      border: 1px solid rgba(251, 191, 36, 0.44);
       color: #FDE68A;
       font-size: 11.5px;
       font-weight: 700;
       line-height: 1.38;
       white-space: normal;
       word-break: break-word;
-      backdrop-filter: blur(8px);
-      -webkit-backdrop-filter: blur(8px);
     }
     .cal-chip {
       margin-top: 6px;
@@ -588,16 +579,35 @@
       max-width: 100%;
       padding: 5px 11px;
       border-radius: 12px;
-      background: rgba(56, 189, 248, 0.16);
-      border: 1px solid rgba(56, 189, 248, 0.45);
+      background: rgba(14, 38, 58, 0.88);
+      border: 1px solid rgba(56, 189, 248, 0.48);
       color: #E0F2FE;
       font-size: 11.5px;
       font-weight: 700;
       line-height: 1.38;
       white-space: normal;
       word-break: break-word;
-      backdrop-filter: blur(8px);
-      -webkit-backdrop-filter: blur(8px);
+    }
+    .tool-trace {
+      margin-top: 5px;
+      display: inline-flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 4px;
+      max-width: 100%;
+      padding: 3px 9px;
+      border-radius: 8px;
+      background: rgba(13, 21, 34, 0.78);
+      border: 1px solid rgba(159, 180, 206, 0.2);
+      color: #9FB4CE;
+      font-size: 10.5px;
+      font-weight: 600;
+      line-height: 1.35;
+      word-break: break-word;
+    }
+    .bubble.is-pending-voice {
+      opacity: 0.72;
+      font-style: italic;
     }
     .voice-select {
       width: 100%;
@@ -670,18 +680,16 @@
       color: #86EFAC;
     }
 
-    /* 對話內互動式待辦／優先排序卡片 */
+    /* 對話內互動式待辦／優先排序卡片（避免內層 backdrop-filter 過多導致 iOS WebGL 記憶體壓力） */
     .inline-card {
       margin-top: 7px;
       width: 100%;
       min-width: 0;
       max-width: 100%;
-      background: rgba(17, 27, 41, 0.84);
+      background: rgba(15, 24, 38, 0.92);
       border: 1px solid rgba(159, 180, 206, 0.25);
       border-radius: 14px;
       padding: 10px 12px;
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
     }
     .inline-card-head {
       display: flex;
@@ -2163,14 +2171,14 @@
             alpha: true,
             powerPreference: 'default',
           });
-          // 手機 LINE WebView 限制 pixelRatio <= 1.5，大幅降低 OOM 與 WebGL context lost 機率
-          const maxDpr = (appShell.clientWidth || window.innerWidth) <= 540 ? 1.5 : 2;
+          // 手機 LINE WebView 限制 pixelRatio <= 1.35，為長時間語音錄音與 WebGL 預留充足 GPU 記憶體防破圖
+          const maxDpr = (appShell.clientWidth || window.innerWidth) <= 540 ? 1.35 : 2;
           renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, maxDpr));
           renderer.outputColorSpace = THREE.SRGBColorSpace;
           renderer.toneMapping = THREE.ACESFilmicToneMapping;
           renderer.toneMappingExposure = 1.04;
 
-          // 監聽 WebGL Context Lost / Restored（避免 iOS 切背景後畫面全空）
+          // 監聽 WebGL Context Lost / Restored（恢復後立即重設尺寸並重繪，避免切語音或切背景破圖）
           avatarCanvas.addEventListener('webglcontextlost', (e) => {
             e.preventDefault();
             activeVrmMode = false;
@@ -2182,6 +2190,11 @@
               activeVrmMode = true;
               avatarCanvas.classList.add('is-ready');
               portraitStage.hidden = true;
+              if (typeof vrmResizeFn === 'function') vrmResizeFn();
+              try {
+                vrmEngine.vrm.update(0.016);
+                vrmEngine.renderer.render(vrmEngine.scene, vrmEngine.camera);
+              } catch (_) {}
             }
           });
 
@@ -3170,6 +3183,10 @@
           stream.getTracks().forEach((t) => { try { t.stop(); } catch (_) {} });
           stream = null;
         }
+        // 非錄音空檔暫停 AudioContext，釋放 iOS 即時音訊與 GPU 記憶體防止長時間語音破圖
+        if (sharedAudioCtx && sharedAudioCtx.state === 'running') {
+          sharedAudioCtx.suspend().catch(() => {});
+        }
         lastMicReleasedAt = performance.now();
         isListening = false;
         micBtn.classList.remove('is-listening');
@@ -3222,16 +3239,37 @@
           stopped = true;
           if (activeRecSession === session) activeRecSession = null;
 
+          // 取消（例如突然關閉通話）：同步立刻釋放麥克風與計時器，絕不等可能卡住的 iOS onstop
+          if (action === 'cancel') {
+            if (mediaRecorder) {
+              mediaRecorder.onstop = null;
+              mediaRecorder.ondataavailable = null;
+              mediaRecorder.onerror = null;
+              if (mediaRecorder.state !== 'inactive') {
+                try { mediaRecorder.stop(); } catch (_) {}
+              }
+            }
+            releaseHardware();
+            return;
+          }
+
           if (useMediaRecorder && mediaRecorder && mediaRecorder.state !== 'inactive') {
-            mediaRecorder.onstop = () => {
-              const outMime = mediaRecorder.mimeType || chosenMime || 'audio/mp4';
+            let finalized = false;
+            const finalizeRecording = () => {
+              if (finalized) return;
+              finalized = true;
+              clearTimeout(stopGuardTimer);
+              const outMime = (mediaRecorder && mediaRecorder.mimeType) || chosenMime || 'audio/mp4';
               const blob = new Blob(mediaChunks, { type: outMime });
               releaseHardware();
               dispatchBlob(blob, action);
             };
+            const stopGuardTimer = setTimeout(finalizeRecording, 1400);
+            mediaRecorder.onstop = finalizeRecording;
             try {
               mediaRecorder.stop();
             } catch (_) {
+              clearTimeout(stopGuardTimer);
               releaseHardware();
               dispatchBlob(null, 'cancel');
             }
@@ -3363,7 +3401,16 @@
       } else {
         recSessionSeq++;
         stopActiveRecording('cancel');
+        if (isSpeaking) {
+          if ('speechSynthesis' in window) {
+            try { window.speechSynthesis.cancel(); } catch (_) {}
+          }
+          stopSpeakingAnimation(true);
+        }
         if (!isThinking && !isSpeaking && !isTranscribing) setStageStatus('隨時可以跟我說話');
+        syncStatusIndicators();
+        if (typeof syncViewportLayout === 'function') syncViewportLayout();
+        if (typeof forceMessagesRepaint === 'function') forceMessagesRepaint();
         showToast('已關閉通話模式');
       }
     }
@@ -3509,6 +3556,49 @@
       });
     }
 
+    // 強制 iOS WebKit 重繪對話層與 3D 畫布，避免突然中斷語音後畫面殘留或對話空白
+    function forceMessagesRepaint() {
+      const list = document.getElementById('messages');
+      if (list) {
+        list.style.transform = 'translateZ(0)';
+        void list.offsetHeight;
+        list.style.transform = '';
+        list.scrollTop = list.scrollHeight;
+      }
+      if (vrmEngine && vrmEngine.vrm && activeVrmMode) {
+        try {
+          vrmEngine.renderer.render(vrmEngine.scene, vrmEngine.camera);
+        } catch (_) {}
+      }
+    }
+
+    let thinkingPhaseTimer = null;
+    function stopThinkingPhaseTimer() {
+      clearInterval(thinkingPhaseTimer);
+      thinkingPhaseTimer = null;
+    }
+    function startThinkingPhaseTimer(kind) {
+      stopThinkingPhaseTimer();
+      const phases =
+        kind === 'audio'
+          ? ['1/3 上傳語音並辨識內容...', '2/3 查詢待辦、日曆與記憶...', '3/3 產生回覆與執行動作...']
+          : kind === 'mail'
+            ? ['1/2 掃描 Gmail 收件匣...', '2/2 篩選重要信件與擬稿...']
+            : kind === 'image'
+              ? ['1/2 上傳圖片視覺解析...', '2/2 整理重點與待辦...']
+              : ['1/2 讀取待辦與記憶中...', '2/2 Nova 整理回覆與動作...'];
+      let idx = 0;
+      setStageStatus(phases[0]);
+      thinkingPhaseTimer = setInterval(() => {
+        if (!isThinking) {
+          stopThinkingPhaseTimer();
+          return;
+        }
+        idx = Math.min(phases.length - 1, idx + 1);
+        setStageStatus(phases[idx]);
+      }, 1500);
+    }
+
     function appendMessage(role, text, opts) {
       const o = typeof opts === 'string' ? { todoBadges: opts ? [opts] : [] } : (opts || {});
       const list = document.getElementById('messages');
@@ -3516,7 +3606,7 @@
       row.className = `bubble-row is-${role}`;
 
       const bubble = document.createElement('div');
-      bubble.className = 'bubble';
+      bubble.className = `bubble${o.pendingVoice ? ' is-pending-voice' : ''}`;
 
       if (o.imageUrl) {
         const img = document.createElement('img');
@@ -3559,6 +3649,13 @@
         cChip.className = 'cal-chip';
         cChip.textContent = o.calBadge;
         row.appendChild(cChip);
+      }
+
+      if (Array.isArray(o.toolTrace) && o.toolTrace.length > 0) {
+        const traceEl = document.createElement('div');
+        traceEl.className = 'tool-trace';
+        traceEl.textContent = `調用：${o.toolTrace.join(' · ')}`;
+        row.appendChild(traceEl);
       }
 
       if (o.customCardEl) {
@@ -4240,7 +4337,10 @@
       if (attachedImg) clearPendingImage();
       if (activeQuickMode) setQuickMode('');
 
-      if (!opts.skipUserEcho && !attachedAudio) {
+      let pendingVoiceBubbleRow = null;
+      if (attachedAudio) {
+        pendingVoiceBubbleRow = appendMessage('user', '語音辨識中...', { pendingVoice: true });
+      } else if (!opts.skipUserEcho) {
         appendMessage('user', rawText || '請幫我看這張圖', {
           imageUrl: attachedImg ? attachedImg.dataUrl : '',
         });
@@ -4256,12 +4356,18 @@
         return;
       }
 
+      const wasCallTurn = Boolean(attachedAudio);
       isThinking = true;
       currentMood = 'thinking';
       syncStatusIndicators();
-      setStageStatus(
-        attachedAudio ? 'Nova 聆聽理解中...' : attachedImg ? 'Nova 看圖分析中...' : 'Nova 思考中...'
-      );
+      const phaseKind = attachedAudio
+        ? 'audio'
+        : modeToSend === 'check_mail' || /(查信|重要信|未讀信|gmail|信箱|回信)/i.test(rawText)
+          ? 'mail'
+          : attachedImg
+            ? 'image'
+            : 'text';
+      startThinkingPhaseTimer(phaseKind);
       document.getElementById('send-btn').disabled = true;
 
       try {
@@ -4278,11 +4384,20 @@
           payload.audioMimeType = attachedAudio.mimeType;
         }
         const res = await callApi('avatar_chat', payload, attachedImg ? 38000 : attachedAudio ? 34000 : 28000);
+        stopThinkingPhaseTimer();
         currentMood = res.mood || 'calm';
         moodHoldUntil = performance.now() + 4000;
 
-        if (attachedAudio && res.transcript && String(res.transcript).trim()) {
-          appendMessage('user', String(res.transcript).trim());
+        if (attachedAudio) {
+          const spokenTxt = res.transcript && String(res.transcript).trim() ? String(res.transcript).trim() : '（語音訊息）';
+          if (pendingVoiceBubbleRow) {
+            const b = pendingVoiceBubbleRow.querySelector('.bubble');
+            const sp = pendingVoiceBubbleRow.querySelector('.bubble span');
+            if (b) b.classList.remove('is-pending-voice');
+            if (sp) sp.textContent = spokenTxt;
+          } else {
+            appendMessage('user', spokenTxt);
+          }
         }
 
         const todoBadges = [];
@@ -4343,6 +4458,7 @@
           memoryBadge: memBadge,
           noteBadge,
           calBadge,
+          toolTrace: Array.isArray(res.toolTrace) ? res.toolTrace : [],
         });
         if (Array.isArray(res.todos)) syncCachedTodos(res.todos);
         else updateTodoBadge(res.pendingTodoCount);
@@ -4352,15 +4468,29 @@
         }
         if (Array.isArray(res.facts)) renderFacts(res.facts);
         if (Array.isArray(res.notes)) renderNotes(res.notes);
-        speakText(res.reply);
+        // 若使用者剛主動關掉通話模式，仍把回覆顯示在對話區，但不強迫播音打擾
+        if (!wasCallTurn || callMode) {
+          speakText(res.reply);
+        } else {
+          setStageStatus('隨時可以跟我說話');
+        }
       } catch (err) {
+        stopThinkingPhaseTimer();
+        if (pendingVoiceBubbleRow) {
+          const b = pendingVoiceBubbleRow.querySelector('.bubble');
+          const sp = pendingVoiceBubbleRow.querySelector('.bubble span');
+          if (b) b.classList.remove('is-pending-voice');
+          if (sp) sp.textContent = '（語音傳送未完成）';
+        }
         currentMood = 'surprised';
         appendMessage('assistant', `剛剛連線出了一點狀況：${err.message}`, { hideTools: true });
         setStageStatus('連線異常');
       } finally {
+        stopThinkingPhaseTimer();
         isThinking = false;
         syncStatusIndicators();
         document.getElementById('send-btn').disabled = false;
+        forceMessagesRepaint();
         if (callMode && !isSpeaking && !isListening && !isTranscribing && hasMicRecordSupport) {
           scheduleCallModeListen(750);
         }
@@ -4670,8 +4800,11 @@
       document.getElementById('icon-vol-off').hidden = voiceEnabled;
       e.currentTarget.classList.toggle('is-muted', !voiceEnabled);
       if (!voiceEnabled) {
-        if ('speechSynthesis' in window) window.speechSynthesis.cancel();
-        if (isSpeaking) stopSpeakingAnimation();
+        if ('speechSynthesis' in window) {
+          try { window.speechSynthesis.cancel(); } catch (_) {}
+        }
+        if (isSpeaking) stopSpeakingAnimation(true);
+        forceMessagesRepaint();
       }
       showToast(voiceEnabled ? '已開啟語音朗讀' : '已靜音');
     });
