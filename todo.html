@@ -1037,7 +1037,7 @@
               <span class="cal-icon" aria-hidden="true">
                 <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
               </span>
-              <span class="cal-label">今日行程</span>
+              <span class="cal-label">其他日曆行程</span>
               <span class="cal-count" id="cal-count">0</span>
               <span class="cal-preview" id="cal-preview"></span>
             </span>
@@ -1767,33 +1767,24 @@
 
     function renderCalendarStrip() {
       const strip = document.getElementById('cal-strip');
-      if (!calendarAuthorized) {
+      const list = Array.isArray(calendarEvents) ? calendarEvents : [];
+      // 待辦與提醒已整合在下方清單；僅當 Google 日曆另有外部行程時才輕量顯示，避免功能分裂感
+      if (!calendarAuthorized || list.length === 0) {
         strip.hidden = true;
         return;
       }
       strip.hidden = false;
-      const list = Array.isArray(calendarEvents) ? calendarEvents : [];
-      document.getElementById('cal-count').textContent = list.length > 0 ? `${list.length} 場` : '無行程';
+      document.getElementById('cal-count').textContent = `${list.length} 場`;
 
       const previewEl = document.getElementById('cal-preview');
-      if (list.length === 0) {
-        previewEl.textContent = '今日無其他行程';
-      } else {
-        const nextEv = list.find((e) => !e.isPast) || list[0];
-        const prefix = nextEv.isAllDay ? '全天' : nextEv.startTime;
-        previewEl.textContent = `${prefix} ${nextEv.title}`;
-      }
+      const nextEv = list.find((e) => !e.isPast) || list[0];
+      const prefix = nextEv.isAllDay ? '全天' : nextEv.startTime;
+      previewEl.textContent = `${prefix} ${nextEv.title}`;
 
       const body = document.getElementById('cal-body');
       body.textContent = '';
 
-      if (list.length === 0) {
-        const empty = document.createElement('div');
-        empty.className = 'cal-empty';
-        empty.textContent = '今天 Google 日曆沒有安排其他行程。';
-        body.appendChild(empty);
-      } else {
-        list.forEach((ev) => {
+      list.forEach((ev) => {
           const row = document.createElement('div');
           row.className = `cal-row${ev.isPast ? ' is-past' : ''}`;
 
@@ -1838,7 +1829,6 @@
           row.append(timeCol, infoCol);
           body.appendChild(row);
         });
-      }
 
       const savedOpen = localStorage.getItem(STORAGE_CAL_OPEN_KEY);
       const shouldOpen = savedOpen === '1' && list.length > 0;

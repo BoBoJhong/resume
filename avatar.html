@@ -37,23 +37,28 @@
     [hidden] { display: none !important; }
 
     html, body {
+      position: fixed;
+      inset: 0;
       margin: 0;
+      width: 100%;
       height: 100%;
       overflow: hidden;
+      overscroll-behavior: none;
       font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Noto Sans TC", sans-serif;
       background: var(--bg-deep);
       color: var(--text);
       -webkit-font-smoothing: antialiased;
     }
 
-    /* 全螢幕沉浸式動態舞台（依台灣時間自動切換清晨／日間／傍晚／深夜光影，亦可於設定預覽） */
+    /* 全螢幕沉浸式動態舞台（鎖定 visualViewport 高度防止 iOS 鍵盤反覆升降導致介面跑位） */
     .app-shell {
       position: relative;
       width: 100%;
       max-width: 540px;
-      height: 100dvh;
+      height: var(--app-h, 100dvh);
       margin: 0 auto;
       overflow: hidden;
+      overscroll-behavior: none;
       background:
         radial-gradient(ellipse 96% 58% at 50% 24%, rgba(125, 211, 252, 0.38) 0%, rgba(45, 96, 152, 0.28) 48%, transparent 100%),
         linear-gradient(180deg, #1F5488 0%, #3373AD 38%, #203F62 72%, #111D2D 100%);
@@ -176,9 +181,10 @@
 
     #avatar-canvas {
       position: absolute;
-      inset: 0;
+      top: 0;
+      left: 0;
       width: 100%;
-      height: 100%;
+      height: var(--stage-h, 100%);
       display: block;
       touch-action: none;
       cursor: pointer;
@@ -458,11 +464,16 @@
       -webkit-backdrop-filter: blur(12px);
     }
 
-    /* 懸浮玻璃對話流（頂部平滑淡出，不遮擋角色臉部） */
+    /* 懸浮玻璃對話流（頂部平滑淡出，鎖定內部滾動避免 iOS 橡皮筋拖移整頁） */
     .messages {
       flex: 1 1 auto;
       min-height: 0;
+      min-width: 0;
       overflow-y: auto;
+      overflow-x: hidden;
+      overscroll-behavior-y: contain;
+      -webkit-overflow-scrolling: touch;
+      contain: layout style;
       padding: 18px 16px 8px;
       display: flex;
       flex-direction: column;
@@ -477,6 +488,7 @@
       display: flex;
       flex-direction: column;
       max-width: 85%;
+      min-width: 0;
       animation: msgIn 0.22s ease-out;
     }
     @keyframes msgIn {
@@ -487,11 +499,13 @@
     .bubble-row.is-assistant { align-self: flex-start; align-items: flex-start; }
 
     .bubble {
+      max-width: 100%;
       padding: 10px 14px;
       border-radius: 18px;
       font-size: 14px;
       line-height: 1.52;
       word-break: break-word;
+      overflow-wrap: anywhere;
       white-space: pre-wrap;
     }
     .bubble-row.is-user .bubble {
@@ -514,13 +528,17 @@
       display: inline-flex;
       align-items: center;
       gap: 6px;
+      max-width: 100%;
       padding: 5px 11px;
-      border-radius: 999px;
+      border-radius: 12px;
       background: rgba(74, 222, 128, 0.15);
       border: 1px solid rgba(74, 222, 128, 0.4);
       color: #BBF7D0;
       font-size: 11.5px;
       font-weight: 700;
+      line-height: 1.38;
+      white-space: normal;
+      word-break: break-word;
       backdrop-filter: blur(8px);
       -webkit-backdrop-filter: blur(8px);
     }
@@ -529,13 +547,17 @@
       display: inline-flex;
       align-items: center;
       gap: 6px;
+      max-width: 100%;
       padding: 5px 11px;
-      border-radius: 999px;
+      border-radius: 12px;
       background: rgba(125, 211, 252, 0.14);
       border: 1px solid rgba(125, 211, 252, 0.38);
       color: #BAE6FD;
       font-size: 11.5px;
       font-weight: 700;
+      line-height: 1.38;
+      white-space: normal;
+      word-break: break-word;
       backdrop-filter: blur(8px);
       -webkit-backdrop-filter: blur(8px);
     }
@@ -544,13 +566,17 @@
       display: inline-flex;
       align-items: center;
       gap: 6px;
+      max-width: 100%;
       padding: 5px 11px;
-      border-radius: 999px;
+      border-radius: 12px;
       background: rgba(251, 191, 36, 0.15);
       border: 1px solid rgba(251, 191, 36, 0.42);
       color: #FDE68A;
       font-size: 11.5px;
       font-weight: 700;
+      line-height: 1.38;
+      white-space: normal;
+      word-break: break-word;
       backdrop-filter: blur(8px);
       -webkit-backdrop-filter: blur(8px);
     }
@@ -559,13 +585,17 @@
       display: inline-flex;
       align-items: center;
       gap: 6px;
+      max-width: 100%;
       padding: 5px 11px;
-      border-radius: 999px;
+      border-radius: 12px;
       background: rgba(56, 189, 248, 0.16);
       border: 1px solid rgba(56, 189, 248, 0.45);
       color: #E0F2FE;
       font-size: 11.5px;
       font-weight: 700;
+      line-height: 1.38;
+      white-space: normal;
+      word-break: break-word;
       backdrop-filter: blur(8px);
       -webkit-backdrop-filter: blur(8px);
     }
@@ -644,7 +674,8 @@
     .inline-card {
       margin-top: 7px;
       width: 100%;
-      min-width: 240px;
+      min-width: 0;
+      max-width: 100%;
       background: rgba(17, 27, 41, 0.84);
       border: 1px solid rgba(159, 180, 206, 0.25);
       border-radius: 14px;
@@ -1412,10 +1443,6 @@
       </div>
 
       <div class="quick-row" id="quick-row">
-        <button type="button" class="quick-chip" data-action="schedule">
-          <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
-          <span>今日行程</span>
-        </button>
         <button type="button" class="quick-chip" data-action="todos">
           <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
           <span>今日待辦</span>
@@ -2183,7 +2210,7 @@
 
           const resize = () => {
             const w = appShell.clientWidth || window.innerWidth;
-            const h = appShell.clientHeight || window.innerHeight;
+            const h = stableStageH || appShell.clientHeight || window.innerHeight;
             if (w <= 0 || h <= 0) return;
             renderer.setSize(w, h, false);
             if (vrmEngine && vrmEngine.vrm) {
@@ -2193,6 +2220,7 @@
               camera.updateProjectionMatrix();
             }
           };
+          vrmResizeFn = resize;
           window.addEventListener('resize', resize);
           resize();
 
@@ -3427,6 +3455,56 @@
       }
     }
 
+    let stableStageW = window.innerWidth || 390;
+    let stableStageH = (window.visualViewport && window.visualViewport.height) || window.innerHeight || 780;
+    let vrmResizeFn = null;
+
+    // iOS LINE WKWebView 視窗高度與鍵盤防跑位鎖定（鍵盤升起只縮 HUD、不壓扁 3D 舞台，收起自動歸零捲動）
+    function syncViewportLayout() {
+      const vv = window.visualViewport;
+      const curW = Math.round((vv && vv.width) || window.innerWidth || 390);
+      const curH = Math.round((vv && vv.height) || window.innerHeight || 780);
+      const orientationChanged = Math.abs(curW - stableStageW) > 60;
+      if (orientationChanged || curH > stableStageH) {
+        stableStageW = curW;
+        stableStageH = curH;
+      }
+      const isKeyboardLikelyOpen = curH < stableStageH - 110;
+      appShell.style.setProperty('--app-h', `${curH}px`);
+      appShell.style.setProperty('--stage-h', `${stableStageH}px`);
+      if (window.scrollY !== 0 || window.scrollX !== 0) {
+        window.scrollTo(0, 0);
+      }
+      if (!isKeyboardLikelyOpen && typeof vrmResizeFn === 'function') {
+        vrmResizeFn();
+      }
+    }
+    syncViewportLayout();
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener('resize', syncViewportLayout);
+      window.visualViewport.addEventListener('scroll', () => {
+        if (window.scrollY !== 0) window.scrollTo(0, 0);
+      });
+    }
+    window.addEventListener('orientationchange', () => {
+      setTimeout(() => {
+        stableStageH = 0;
+        syncViewportLayout();
+      }, 250);
+    });
+    document.addEventListener('focusout', () => {
+      setTimeout(syncViewportLayout, 80);
+      setTimeout(syncViewportLayout, 280);
+    });
+
+    function scrollMessagesToBottom() {
+      const list = document.getElementById('messages');
+      if (!list) return;
+      requestAnimationFrame(() => {
+        list.scrollTop = list.scrollHeight;
+      });
+    }
+
     function appendMessage(role, text, opts) {
       const o = typeof opts === 'string' ? { todoBadges: opts ? [opts] : [] } : (opts || {});
       const list = document.getElementById('messages');
@@ -3538,7 +3616,11 @@
       }
 
       list.appendChild(row);
-      list.scrollTop = list.scrollHeight;
+      // 對話久了自動保留最新 45 則 DOM 節點，維持流暢並防止長時間對話後捲動跑位
+      while (list.children.length > 45) {
+        list.removeChild(list.firstElementChild);
+      }
+      scrollMessagesToBottom();
       return row;
     }
 
@@ -3948,112 +4030,66 @@
       }
     }
 
-    // 0ms 即時「今日與近期 Google 日曆行程」互動卡片
-    function runInstantSchedule() {
-      if (!calendarAuthorized && isConnected) {
-        const msg = '尚未授權讀取 Google 日曆喔，請先到 GAS 執行一次 setupCalendarReminderAuth，之後我就能直接幫你看行程跟排時間了。';
-        appendMessage('assistant', msg, { hideTools: true });
-        speakText(msg);
-        return;
-      }
-      const list = Array.isArray(cachedUpcomingEvents) ? cachedUpcomingEvents : [];
-      const todayEvs = list.filter((e) => e.dayLabel === '今天');
-      const upcomingList = list.filter((e) => !e.isPast).slice(0, 8);
-
-      if (upcomingList.length === 0) {
-        const msg = '你接下來幾天 Google 日曆都很乾淨沒有排定行程，想安排新活動的話直接跟我說時間就好！';
-        currentMood = 'happy';
-        moodHoldUntil = performance.now() + 2600;
-        appendMessage('assistant', msg, { hideTools: true });
-        speakText(msg);
-        return;
-      }
-
-      const card = document.createElement('div');
-      card.className = 'inline-card';
-
-      const head = document.createElement('div');
-      head.className = 'inline-card-head';
-      const title = document.createElement('span');
-      title.textContent = `近期日曆行程（今日 ${todayEvs.length} 場）`;
-      const hint = document.createElement('span');
-      hint.textContent = 'Google 日曆同步';
-      head.append(title, hint);
-      card.appendChild(head);
-
-      upcomingList.forEach((ev) => {
-        const row = document.createElement('div');
-        row.className = 'inline-todo-item';
-        row.style.cursor = 'default';
-
-        const body = document.createElement('div');
-        body.className = 'inline-todo-body';
-
-        const txt = document.createElement('div');
-        txt.className = 'inline-todo-txt';
-        txt.textContent = ev.title;
-        body.appendChild(txt);
-
-        const meta = document.createElement('div');
-        meta.className = 'inline-todo-meta';
-        const dayPill = document.createElement('span');
-        dayPill.className = `prio-pill ${ev.dayLabel === '今天' ? 'prio-high' : 'prio-medium'}`;
-        dayPill.textContent = ev.dayLabel;
-        meta.appendChild(dayPill);
-
-        const timeSpan = document.createElement('span');
-        timeSpan.textContent = ev.isAllDay ? '全天' : `${ev.startTime}${ev.endTime ? ` - ${ev.endTime}` : ''}`;
-        meta.appendChild(timeSpan);
-
-        if (ev.location) {
-          const locSpan = document.createElement('span');
-          locSpan.textContent = ` · ${ev.location}`;
-          meta.appendChild(locSpan);
-        }
-        body.appendChild(meta);
-        row.appendChild(body);
-        card.appendChild(row);
-      });
-
-      const cta = document.createElement('button');
-      cta.type = 'button';
-      cta.className = 'inline-card-cta';
-      cta.textContent = '請 Nova 結合待辦幫我規劃今天';
-      cta.addEventListener('click', () => {
-        cta.disabled = true;
-        cta.textContent = 'Nova 規劃中...';
-        sendMessage('請結合我今天與明天的 Google 日曆行程和目前待辦清單，幫我建議今天各時段怎麼安排最順', {
-          skipUserEcho: true,
-        });
-      });
-      card.appendChild(cta);
-
-      const firstToday = todayEvs.find((e) => !e.isPast) || upcomingList[0];
-      const whenTxt = firstToday.isAllDay ? `${firstToday.dayLabel}全天` : `${firstToday.dayLabel} ${firstToday.startTime}`;
-      const msg =
-        todayEvs.length > 0
-          ? `你今天有 ${todayEvs.length} 個日曆行程，最近一場是 ${whenTxt} 的「${firstToday.title}」。需要我幫你結合待辦排空檔嗎？`
-          : `你今天日曆沒有其他行程，下一場是 ${whenTxt} 的「${firstToday.title}」。`;
-      currentMood = 'calm';
-      appendMessage('assistant', msg, { customCardEl: card, hideTools: true });
-      speakText(msg);
-    }
-
-    // 快捷按鈕秒開處理引擎
+    // 整合版「今日待辦」（待辦與 Google 日曆提醒合而為一，若有外部日曆行程亦一併呈現）
     function runInstantTodayTodos() {
       const pending = sortPendingTodos(cachedTodos);
-      if (pending.length === 0) {
-        const msg = '太棒了！你今天目前沒有未完成的待辦事項，可以好好休息一下，或點「快記待辦」新增新任務喔！';
+      const extToday = (Array.isArray(cachedUpcomingEvents) ? cachedUpcomingEvents : [])
+        .filter((e) => e.dayLabel === '今天' && !e.isPast);
+
+      if (pending.length === 0 && extToday.length === 0) {
+        const msg = '太棒了！你今天目前沒有未完成的待辦與提醒事項，可以好好休息一下，或點「快記待辦」新增新任務喔！';
         currentMood = 'happy';
         moodHoldUntil = performance.now() + 2800;
         appendMessage('assistant', msg, { hideTools: true });
         speakText(msg);
         return;
       }
-      const topItem = pending[0];
-      const msg = `目前還有 ${pending.length} 件待辦，最建議先處理「${topItem.text}」。做完可以直接在下面卡片打勾喔！`;
+
+      const card = buildInlineTodoCard(
+        pending,
+        pending.length > 0 ? `待辦與提醒清單（${pending.length} 件）` : '今日待辦與提醒',
+        false
+      );
+
+      if (extToday.length > 0) {
+        const extHead = document.createElement('div');
+        extHead.className = 'inline-card-head';
+        extHead.style.marginTop = pending.length > 0 ? '10px' : '0';
+        extHead.style.paddingTop = pending.length > 0 ? '8px' : '0';
+        extHead.style.borderTop = pending.length > 0 ? '1px solid rgba(159, 180, 206, 0.16)' : '0';
+        const etTitle = document.createElement('span');
+        etTitle.textContent = `其他日曆行程（${extToday.length} 場）`;
+        extHead.appendChild(etTitle);
+        card.appendChild(extHead);
+
+        extToday.slice(0, 4).forEach((ev) => {
+          const row = document.createElement('div');
+          row.className = 'inline-todo-item';
+          row.style.cursor = 'default';
+          const body = document.createElement('div');
+          body.className = 'inline-todo-body';
+          const txt = document.createElement('div');
+          txt.className = 'inline-todo-txt';
+          txt.textContent = ev.title;
+          const meta = document.createElement('div');
+          meta.className = 'inline-todo-meta';
+          meta.textContent = `${ev.isAllDay ? '全天' : `${ev.startTime}${ev.endTime ? ` - ${ev.endTime}` : ''}`}${ev.location ? ` · ${ev.location}` : ''}`;
+          body.append(txt, meta);
+          row.appendChild(body);
+          card.appendChild(row);
+        });
+      }
+
+      let msg = '';
+      if (pending.length > 0) {
+        const topItem = pending[0];
+        const remHint = topItem.remindAt ? `（提醒 ${topItem.remindAt.slice(5)}）` : '';
+        msg = `目前共有 ${pending.length} 件待辦${extToday.length > 0 ? `，另有 ${extToday.length} 場其他日曆行程` : ''}，建議先處理「${topItem.text}」${remHint}。做完直接點下面打勾就好！`;
+      } else {
+        const firstEv = extToday[0];
+        msg = `待辦清單都清空囉！今天另外有 ${extToday.length} 場外部日曆行程，最近一場是 ${firstEv.isAllDay ? '全天' : firstEv.startTime} 的「${firstEv.title}」。`;
+      }
       currentMood = 'calm';
-      const card = buildInlineTodoCard(pending, `待辦清單（${pending.length} 件）`, false);
       appendMessage('assistant', msg, { customCardEl: card, hideTools: true });
       speakText(msg);
     }
@@ -4567,8 +4603,7 @@
     document.querySelectorAll('.quick-chip').forEach((btn) => {
       btn.addEventListener('click', () => {
         const action = btn.dataset.action || '';
-        if (action === 'schedule') runInstantSchedule();
-        else if (action === 'todos') runInstantTodayTodos();
+        if (action === 'todos') runInstantTodayTodos();
         else if (action === 'quick-add') openQuickAddTray();
         else if (action === 'camera') photoInput.click();
         else if (action === 'prioritize') runInstantPrioritize();
