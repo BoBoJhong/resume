@@ -508,6 +508,37 @@
       overflow-wrap: anywhere;
       white-space: pre-wrap;
     }
+    .bubble-link {
+      color: #0369A1;
+      text-decoration: underline;
+      text-underline-offset: 2px;
+      word-break: break-all;
+    }
+    .bubble-row.is-user .bubble-link {
+      color: #7DD3FC;
+    }
+    .jump-bottom-btn {
+      position: absolute;
+      right: 16px;
+      bottom: calc(114px + env(safe-area-inset-bottom));
+      z-index: 18;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 6px 11px;
+      border-radius: 999px;
+      border: 1px solid rgba(125, 211, 252, 0.36);
+      background: rgba(18, 28, 43, 0.84);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      color: #E0F2FE;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.32);
+      transition: opacity 0.18s ease, transform 0.18s ease;
+    }
+    .jump-bottom-btn:active { transform: scale(0.95); }
     .bubble-row.is-user .bubble {
       background: linear-gradient(135deg, #2D435D 0%, #22344A 100%);
       border: 1px solid rgba(159, 180, 206, 0.28);
@@ -822,7 +853,7 @@
       background: rgba(11, 18, 28, 0.72);
       color: #F8FAFC;
       padding: 0 10px;
-      font-size: 15px;
+      font-size: 16px;
       outline: none;
     }
     .quick-add-submit {
@@ -1095,10 +1126,10 @@
     }
     .composer {
       display: flex;
-      align-items: center;
+      align-items: flex-end;
       gap: 8px;
       padding: 6px 6px 6px 7px;
-      border-radius: 999px;
+      border-radius: 24px;
       background: rgba(23, 34, 50, 0.86);
       border: 1px solid rgba(159, 180, 206, 0.28);
       backdrop-filter: blur(20px);
@@ -1127,12 +1158,17 @@
     }
     .msg-input {
       flex: 1;
-      height: 38px;
+      min-height: 38px;
+      max-height: 104px;
       border: 0;
       background: transparent;
       color: var(--text);
-      padding: 0 6px;
+      padding: 8px 6px;
       font-size: 16px;
+      line-height: 1.38;
+      font-family: inherit;
+      resize: none;
+      overflow-y: auto;
       outline: none;
     }
     .msg-input::placeholder { color: var(--text-muted); }
@@ -1405,6 +1441,10 @@
       </div>
 
       <div class="messages" id="messages"></div>
+      <button type="button" class="jump-bottom-btn" id="jump-bottom-btn" hidden aria-label="捲回最新對話">
+        <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+        <span>回最新</span>
+      </button>
 
       <!-- 快記待辦內嵌托盤（不經 Gemini，直打 todo_add 秒記） -->
       <div class="tray-panel" id="quick-add-tray" hidden>
@@ -1497,7 +1537,7 @@
           <button type="button" class="mic-btn" id="mic-btn" title="語音輸入" aria-label="語音輸入">
             <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
           </button>
-          <input id="msg-input" class="msg-input" type="text" placeholder="跟 Nova 聊聊，或輸入 + 事項快記..." maxlength="300" />
+          <textarea id="msg-input" class="msg-input" rows="1" placeholder="跟 Nova 聊聊，或輸入 + 事項快記..." maxlength="1500"></textarea>
           <button type="button" class="send-btn" id="send-btn" aria-label="送出">
             <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></svg>
           </button>
@@ -1632,6 +1672,7 @@
     const STORAGE_VRM_URL_KEY = 'BOBO_AVATAR_VRM_URL_V1';
     const STORAGE_VOICE_PREF_KEY = 'BOBO_AVATAR_VOICE_V1';
     const STORAGE_THEME_PREF_KEY = 'BOBO_AVATAR_THEME_V1';
+    const STORAGE_AVATAR_CACHE_KEY = 'BOBO_AVATAR_INIT_CACHE_V1';
 
     let botApiUrl = '';
     let liffId = '';
@@ -2275,13 +2316,20 @@
           };
           applyTimeOfDayTheme(vrmEngine);
 
-          const animateVrm = () => {
+          let lastRenderMs = 0;
+          const animateVrm = (rafNow) => {
             requestAnimationFrame(animateVrm);
             if (document.hidden || !activeVrmMode || !vrmEngine.vrm) return;
 
+            // 動態省電限幀：待機／收音維持順暢 30fps，說話或互動手勢提升至 48fps，避免 120Hz 手機過熱
+            const now = performance.now();
+            const isActiveMotion = isSpeaking || now < tapReactUntil || now < waveUntil || now < celebrateUntil;
+            const minFrameMs = isActiveMotion ? 20 : 32;
+            if (lastRenderMs && (rafNow - lastRenderMs) < minFrameMs) return;
+            lastRenderMs = rafNow;
+
             const dt = Math.min(clock.getDelta(), 0.05);
             const t = clock.elapsedTime;
-            const now = performance.now();
             const vrm = vrmEngine.vrm;
             const hum = vrm.humanoid;
             const bone = (n) => hum && hum.getNormalizedBoneNode(n);
@@ -3044,6 +3092,7 @@
           const inp = document.getElementById('msg-input');
           const prev = inp.value.trim();
           inp.value = prev ? `${prev} ${text}` : text;
+          autoResizeMsgInput();
           inp.focus();
           try {
             inp.setSelectionRange(inp.value.length, inp.value.length);
@@ -3551,6 +3600,88 @@
       setTimeout(syncViewportLayout, 280);
     });
 
+    function autoResizeMsgInput() {
+      const inp = document.getElementById('msg-input');
+      if (!inp) return;
+      inp.style.height = 'auto';
+      const nextH = Math.min(104, Math.max(38, inp.scrollHeight));
+      inp.style.height = `${nextH}px`;
+    }
+
+    function appendLinkifiedText(container, rawText) {
+      const str = String(rawText || '');
+      const urlRe = /(https?:\/\/[^\s<>"'」』）】]+)/g;
+      let lastIdx = 0;
+      let m;
+      while ((m = urlRe.exec(str)) !== null) {
+        if (m.index > lastIdx) {
+          container.appendChild(document.createTextNode(str.slice(lastIdx, m.index)));
+        }
+        const rawUrl = m[0].replace(/[.,;:!?。，、；：！？]+$/, '');
+        const trailing = m[0].slice(rawUrl.length);
+        const a = document.createElement('a');
+        a.className = 'bubble-link';
+        a.href = rawUrl;
+        a.target = '_blank';
+        a.rel = 'noopener noreferrer';
+        a.textContent = rawUrl;
+        container.appendChild(a);
+        if (trailing) container.appendChild(document.createTextNode(trailing));
+        lastIdx = m.index + m[0].length;
+      }
+      if (lastIdx < str.length) {
+        container.appendChild(document.createTextNode(str.slice(lastIdx)));
+      }
+    }
+
+    function saveAvatarLocalCache(extra) {
+      try {
+        const prev = JSON.parse(localStorage.getItem(STORAGE_AVATAR_CACHE_KEY) || '{}') || {};
+        const payload = {
+          assistantName: (extra && extra.assistantName) || document.getElementById('assistant-name').textContent || prev.assistantName || 'Nova',
+          todos: Array.isArray(cachedTodos) ? cachedTodos.slice(0, 60) : (prev.todos || []),
+          notes: Array.isArray(cachedNotes) ? cachedNotes.slice(0, 40) : (prev.notes || []),
+          upcomingEvents: Array.isArray(cachedUpcomingEvents) ? cachedUpcomingEvents.slice(0, 20) : (prev.upcomingEvents || []),
+          calendarAuthorized: Boolean(calendarAuthorized),
+          facts: extra && Array.isArray(extra.facts) ? extra.facts.slice(0, 30) : (prev.facts || []),
+          history: extra && Array.isArray(extra.history) ? extra.history.slice(-16) : (prev.history || []),
+          savedAt: Date.now(),
+        };
+        localStorage.setItem(STORAGE_AVATAR_CACHE_KEY, JSON.stringify(payload));
+      } catch (_) {}
+    }
+
+    function hydrateAvatarLocalCache() {
+      try {
+        const raw = localStorage.getItem(STORAGE_AVATAR_CACHE_KEY);
+        if (!raw) return null;
+        const c = JSON.parse(raw);
+        if (!c || typeof c !== 'object') return null;
+        if (c.assistantName) document.getElementById('assistant-name').textContent = c.assistantName;
+        if (Array.isArray(c.todos)) syncCachedTodos(c.todos);
+        if (Array.isArray(c.upcomingEvents)) {
+          cachedUpcomingEvents = c.upcomingEvents;
+          calendarAuthorized = Boolean(c.calendarAuthorized);
+        }
+        if (Array.isArray(c.facts)) renderFacts(c.facts);
+        if (Array.isArray(c.notes)) renderNotes(c.notes);
+        if (Array.isArray(c.history) && c.history.length > 0) {
+          c.history.forEach((h) => appendMessage(h.role === 'user' ? 'user' : 'assistant', h.text));
+        }
+        return c;
+      } catch (_) {
+        return null;
+      }
+    }
+
+    function syncJumpBottomButton() {
+      const list = document.getElementById('messages');
+      const btn = document.getElementById('jump-bottom-btn');
+      if (!list || !btn) return;
+      const distFromBottom = list.scrollHeight - list.scrollTop - list.clientHeight;
+      btn.hidden = distFromBottom < 120;
+    }
+
     let lastAddedMessageRow = null;
 
     function scrollForNewMessage(row, role) {
@@ -3563,6 +3694,7 @@
         } else {
           list.scrollTop = list.scrollHeight;
         }
+        syncJumpBottomButton();
       });
     }
 
@@ -3637,7 +3769,8 @@
       }
 
       const textSpan = document.createElement('span');
-      textSpan.textContent = text;
+      if (o.pendingVoice) textSpan.textContent = text;
+      else appendLinkifiedText(textSpan, text);
       bubble.appendChild(textSpan);
       row.appendChild(bubble);
 
@@ -4338,7 +4471,10 @@
       const attachedAudio = opts.audio && opts.audio.base64 ? opts.audio : null;
       if ((!rawText && !attachedImg && !attachedAudio) || isThinking) return;
 
-      if (typeof overrideText !== 'string') input.value = '';
+      if (typeof overrideText !== 'string') {
+        input.value = '';
+        autoResizeMsgInput();
+      }
 
       // 快車道：沒有附圖／音訊且符合「+ 事項」「幫我記待辦：事項」時，直打 todo_add（< 0.6 秒！）
       const fastTodoMatch = !attachedImg && !attachedAudio && !activeQuickMode && rawText.match(/^(?:[+＋]|(?:幫我)?(?:新增|記|加)待辦)[\s:：]+(.+)$/);
@@ -4489,6 +4625,10 @@
         }
         if (Array.isArray(res.facts)) renderFacts(res.facts);
         if (Array.isArray(res.notes)) renderNotes(res.notes);
+        saveAvatarLocalCache({
+          facts: Array.isArray(res.facts) ? res.facts : undefined,
+          history: Array.isArray(res.history) ? res.history : undefined,
+        });
         // 若使用者剛主動關掉通話模式，仍把回覆顯示在對話區，但不強迫播音打擾
         if (!wasCallTurn || callMode) {
           speakText(res.reply);
@@ -4560,7 +4700,9 @@
         return;
       }
 
-      setStageStatus('驗證 LINE 身分中...');
+      // 0ms 秒開：先載入本地快取，再於背景同步最新 LINE / GAS 狀態，免乾等白畫面
+      const cachedInit = hydrateAvatarLocalCache();
+      setStageStatus(cachedInit ? '同步最新狀態中...' : '驗證 LINE 身分中...');
       try {
         await withTimeout(liff.init({ liffId }), 12000, 'LINE 初始化');
         if (!liff.isLoggedIn()) {
@@ -4583,15 +4725,29 @@
         renderNotes(initRes.notes || []);
 
         const hist = initRes.history || [];
-        if (hist.length > 0) {
-          hist.forEach((h) => appendMessage(h.role === 'user' ? 'user' : 'assistant', h.text));
-        } else {
-          const greeting =
-            initRes.pendingTodoCount > 0
-              ? `嗨！我是 ${name}，你還有 ${initRes.pendingTodoCount} 件待辦未完成，想先看今日待辦還是聊聊？`
-              : `嗨！我是你的虛擬助手 ${name}，今天過得還好嗎？點麥克風、拍照或下方快捷鍵都能立刻開始喔！`;
-          appendMessage('assistant', greeting);
+        const cachedHist = (cachedInit && Array.isArray(cachedInit.history)) ? cachedInit.history : [];
+        const historyChanged =
+          !cachedInit ||
+          hist.length !== cachedHist.length ||
+          (hist.length > 0 && cachedHist.length > 0 && hist[hist.length - 1].text !== cachedHist[cachedHist.length - 1].text);
+
+        if (historyChanged) {
+          msgList.textContent = '';
+          if (hist.length > 0) {
+            hist.forEach((h) => appendMessage(h.role === 'user' ? 'user' : 'assistant', h.text));
+          } else {
+            const greeting =
+              initRes.pendingTodoCount > 0
+                ? `嗨！我是 ${name}，你還有 ${initRes.pendingTodoCount} 件待辦未完成，想先看今日待辦還是聊聊？`
+                : `嗨！我是你的虛擬助手 ${name}，今天過得還好嗎？點麥克風、拍照或下方快捷鍵都能立刻開始喔！`;
+            appendMessage('assistant', greeting);
+          }
         }
+        saveAvatarLocalCache({
+          assistantName: name,
+          facts: initRes.facts || [],
+          history: hist,
+        });
         currentMood = 'happy';
         moodHoldUntil = performance.now() + 2400;
         setStageStatus('隨時可以跟我說話');
@@ -4606,8 +4762,19 @@
 
     // UI 事件
     document.getElementById('send-btn').addEventListener('click', () => sendMessage());
-    document.getElementById('msg-input').addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') sendMessage();
+    const msgInputEl = document.getElementById('msg-input');
+    msgInputEl.addEventListener('input', autoResizeMsgInput);
+    msgInputEl.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
+        e.preventDefault();
+        sendMessage();
+      }
+    });
+
+    const messagesEl = document.getElementById('messages');
+    messagesEl.addEventListener('scroll', syncJumpBottomButton, { passive: true });
+    document.getElementById('jump-bottom-btn').addEventListener('click', () => {
+      messagesEl.scrollTo({ top: messagesEl.scrollHeight, behavior: 'smooth' });
     });
 
     vrmRetryMiniBtn.addEventListener('click', () => {
@@ -4878,6 +5045,7 @@
         try { await callApi('avatar_clear'); } catch (err) { showToast(err.message); return; }
       }
       document.getElementById('messages').textContent = '';
+      saveAvatarLocalCache({ history: [] });
       appendMessage('assistant', '記憶已清空，我們從頭開始聊吧。');
       settingsModal.hidden = true;
       showToast('已清空對話記憶');
