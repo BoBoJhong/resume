@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
   <meta name="theme-color" content="#16202E" />
   <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
   <title>Nova · 虛擬助手</title>
@@ -658,7 +659,7 @@
       border: 1px solid #DDD9D0;
       background: #F6F5F2;
       border-radius: 9px;
-      font-size: 14px;
+      font-size: 16px;
       color: #27272A;
       font-family: inherit;
     }
@@ -1420,13 +1421,13 @@
       <button type="button" class="vrm-retry-mini" id="vrm-retry-mini" hidden>重試 3D</button>
     </div>
 
-    <!-- 2D 緊急降級備援舞台（僅在 WebGL / 3D 載入失敗時啟用，平時隱藏避免閃現舊版角色） -->
+    <!-- 2D 緊急降級備援舞台（僅在 WebGL / 3D 載入失敗時才懶載入圖片並啟用，平時 0 流量不預載） -->
     <div class="stage-layer" id="portrait-stage" hidden>
       <div class="portrait-card" id="portrait-card">
-        <img class="portrait-img is-base" id="img-calm" src="./assets/nova/calm.jpg" alt="Nova" />
-        <img class="portrait-img" id="img-blink" src="./assets/nova/blink.jpg" alt="" />
-        <img class="portrait-img" id="img-speak" src="./assets/nova/speak.jpg" alt="" />
-        <img class="portrait-img" id="img-happy" src="./assets/nova/happy.jpg" alt="" />
+        <img class="portrait-img is-base" id="img-calm" data-src="./assets/nova/calm.jpg" alt="Nova" />
+        <img class="portrait-img" id="img-blink" data-src="./assets/nova/blink.jpg" alt="" />
+        <img class="portrait-img" id="img-speak" data-src="./assets/nova/speak.jpg" alt="" />
+        <img class="portrait-img" id="img-happy" data-src="./assets/nova/happy.jpg" alt="" />
       </div>
     </div>
     <div class="bottom-scrim"></div>
@@ -2204,6 +2205,15 @@
       }
     }
 
+    function revealFallbackPortrait() {
+      portraitStage.querySelectorAll('img[data-src]').forEach((img) => {
+        if (!img.getAttribute('src')) {
+          img.setAttribute('src', img.getAttribute('data-src'));
+        }
+      });
+      portraitStage.hidden = false;
+    }
+
     async function loadVrmModel(url, isDefaultModel, forceNetwork = false) {
       const mySeq = ++vrmLoadSeq;
       lastLoadedVrmUrl = url;
@@ -2239,7 +2249,7 @@
             e.preventDefault();
             activeVrmMode = false;
             avatarCanvas.classList.remove('is-ready');
-            portraitStage.hidden = false;
+            revealFallbackPortrait();
           });
           avatarCanvas.addEventListener('webglcontextrestored', () => {
             if (vrmEngine && vrmEngine.vrm) {
@@ -2683,7 +2693,7 @@
         console.warn('[VRM Load Error]', err);
         activeVrmMode = false;
         avatarCanvas.classList.remove('is-ready');
-        portraitStage.hidden = false;
+        revealFallbackPortrait();
         vrmSpinnerEl.hidden = true;
         vrmLoaderText.textContent = '已切換 2D 模式';
         vrmRetryMiniBtn.hidden = false;
@@ -3663,12 +3673,14 @@
       } catch (_) {}
     }
 
+    let isHydratingCache = false;
     function hydrateAvatarLocalCache() {
       try {
         const raw = localStorage.getItem(STORAGE_AVATAR_CACHE_KEY);
         if (!raw) return null;
         const c = JSON.parse(raw);
         if (!c || typeof c !== 'object') return null;
+        isHydratingCache = true;
         if (c.assistantName) document.getElementById('assistant-name').textContent = c.assistantName;
         if (Array.isArray(c.todos)) syncCachedTodos(c.todos);
         if (Array.isArray(c.upcomingEvents)) {
@@ -3680,8 +3692,10 @@
         if (Array.isArray(c.history) && c.history.length > 0) {
           c.history.forEach((h) => appendMessage(h.role === 'user' ? 'user' : 'assistant', h.text));
         }
+        isHydratingCache = false;
         return c;
       } catch (_) {
+        isHydratingCache = false;
         return null;
       }
     }
@@ -3941,6 +3955,7 @@
     function renderNotes(notes) {
       cachedNotes = Array.isArray(notes) ? notes : [];
       document.getElementById('notes-count').textContent = String(cachedNotes.length);
+      if (!isHydratingCache && isConnected) saveAvatarLocalCache();
       const wrap = document.getElementById('notes-list');
       wrap.textContent = '';
 
@@ -4050,6 +4065,7 @@
     function syncCachedTodos(todos) {
       cachedTodos = Array.isArray(todos) ? todos : [];
       updateTodoBadge(cachedTodos.filter((t) => !t.done).length);
+      if (!isHydratingCache && isConnected) saveAvatarLocalCache();
     }
 
     async function callApi(appAction, extra, timeoutMs) {
